@@ -171,6 +171,21 @@ public class BinarySearchTree<T extends Comparable<T>> {
         return 1 + Math.max(height(node.left), height(node.right));
     }
 
+    /**
+     * True when every key sits in its proper place: all keys in a left
+     * subtree are smaller than their parent, all keys in a right
+     * subtree larger. Walks the tree once in order - O(n) - and checks
+     * the keys come out strictly increasing, which only a real BST
+     * does. An empty tree is valid.
+     */
+    public boolean isValid() {
+        List<T> keys = inOrder();
+        for (int i = 1; i < keys.size(); i++) {
+            if (keys.get(i - 1).compareTo(keys.get(i)) >= 0) return false;
+        }
+        return true;
+    }
+
     public int size() { return size; }
     public boolean isEmpty() { return size == 0; }
 

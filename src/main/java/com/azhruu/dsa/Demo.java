@@ -108,7 +108,8 @@ public class Demo {
         System.out.println("level-order:" + bst.levelOrder()
                 + " (breadth-first: root, then each level left to right)");
         System.out.println("min=" + bst.min() + ", max=" + bst.max()
-                + ", height=" + bst.height() + ", size=" + bst.size());
+                + ", height=" + bst.height() + ", size=" + bst.size()
+                + ", valid=" + bst.isValid());
         System.out.println("contains(35)=" + bst.contains(35) + ", contains(99)=" + bst.contains(99));
         System.out.println("duplicate insert(40) -> " + bst.insert(40) + " (size=" + bst.size() + ")");
         bst.delete(20); // leaf
@@ -116,7 +117,8 @@ public class Demo {
         bst.delete(30); // one child (40 -> 35)
         System.out.println("delete one-child 30: " + bst.inOrder());
         bst.delete(50); // two children (root)
-        System.out.println("delete root 50:      " + bst.inOrder());
+        System.out.println("delete root 50:      " + bst.inOrder()
+                + " (still valid=" + bst.isValid() + ")");
         System.out.println("delete missing 99 -> " + bst.delete(99) + " (size=" + bst.size() + ")");
         bst.clear();
         System.out.println("clear -> empty=" + bst.isEmpty() + ", size=" + bst.size()

@@ -326,6 +326,7 @@ public final class Tests {
         eq("levelOrder", Arrays.asList(50, 30, 70, 20, 40, 60, 80), bst.levelOrder());
         // Height counts edges: a single node is 0, this tree is 2.
         eq("height", 2, bst.height());
+        check("isValid on a built tree", bst.isValid());
         eq("min", 20, bst.min());
         eq("max", 80, bst.max());
         check("contains present", bst.contains(40));
@@ -336,9 +337,11 @@ public final class Tests {
         eq("inOrder after one-child delete", Arrays.asList(40, 50, 60, 70, 80), bst.inOrder());
         check("delete two-child node (70)", bst.delete(70));
         eq("inOrder after two-child delete", Arrays.asList(40, 50, 60, 80), bst.inOrder());
+        check("still valid after deletes", bst.isValid());
         check("delete missing returns false", !bst.delete(99));
         bst.clear();
         check("clear empties the tree", bst.isEmpty() && bst.size() == 0);
+        check("empty tree is valid", bst.isValid());
         check("contains after clear", !bst.contains(40));
         eq("inOrder after clear", Arrays.asList(), bst.inOrder());
         bst.insert(99);
