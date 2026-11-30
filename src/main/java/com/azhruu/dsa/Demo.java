@@ -402,6 +402,8 @@ public class Demo {
         System.out.println("distances(A):   " + graph.bfsDistances("A"));
         System.out.println("path A -> F:    " + graph.bfsPath("A", "F") + " (shortest: 3 edges)");
         System.out.println("path A -> G:    " + graph.bfsPath("A", "G") + " (unreachable)");
+        System.out.println("hasPath A -> F: " + graph.hasPath("A", "F")
+                + ", hasPath A -> G: " + graph.hasPath("A", "G") + " (isolated, no path)");
         graph.addEdge("A", "B"); // duplicate: ignored, no parallel edge
         System.out.println("duplicate addEdge(A,B): edges still=" + graph.edgeCount()
                 + ", duplicate addVertex(A) -> " + graph.addVertex("A"));

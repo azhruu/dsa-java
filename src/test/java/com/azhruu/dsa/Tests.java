@@ -608,6 +608,8 @@ public final class Tests {
         eq("bfsPath A->D", Arrays.asList("A", "B", "C", "D"), graph.bfsPath("A", "D"));
         eq("dfsPath A->D", Arrays.asList("A", "B", "C", "D"), graph.dfsPath("A", "D"));
         eq("bfsPath to self", Arrays.asList("A"), graph.bfsPath("A", "A"));
+        check("hasPath along the chain", graph.hasPath("A", "D"));
+        check("hasPath to self", graph.hasPath("A", "A"));
         check("chain has no cycle", !graph.hasCycle());
         graph.addEdge("D", "A");
         check("closing the loop makes a cycle", graph.hasCycle());
@@ -628,6 +630,8 @@ public final class Tests {
         eq("connectedComponents splits the forest",
                 Arrays.asList(Arrays.asList("A", "B"), Arrays.asList("C", "D")),
                 forest.connectedComponents());
+        check("hasPath stays inside its component", forest.hasPath("A", "B"));
+        check("hasPath finds no cross-component route", !forest.hasPath("A", "C"));
         Graph<String> lone = new Graph<>();
         lone.addVertex("S");
         eq("isolated vertex is a component of one",

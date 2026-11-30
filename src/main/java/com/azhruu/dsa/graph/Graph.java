@@ -198,6 +198,15 @@ public class Graph<T> {
         return path;
     }
 
+    /**
+     * True when a path exists from {@code start} to {@code goal} -- the
+     * boolean form of {@link #bfsPath(T, T)}, for when the route itself
+     * is not needed. A vertex always reaches itself. O(V + E).
+     */
+    public boolean hasPath(T start, T goal) {
+        return !bfsPath(start, goal).isEmpty();
+    }
+
     /** One BFS pass, keeping the visit order, each vertex's parent, and its distance. */
     private BfsResult<T> bfsWithParents(T start) {
         if (start == null || !adjacency.containsKey(start))
