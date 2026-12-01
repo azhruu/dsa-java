@@ -691,6 +691,12 @@ public final class Tests {
         eq("dijkstraPath A->D", Arrays.asList("A", "B", "C", "D"), graph.dijkstraPath("A", "D"));
         eq("dijkstraPath to unreachable is empty", Arrays.asList(), graph.dijkstraPath("A", "E"));
         eq("dijkstraPath to self", Arrays.asList("A"), graph.dijkstraPath("A", "A"));
+        eq("dijkstraDistance A->D", 4.0, graph.dijkstraDistance("A", "D"));
+        check("dijkstraDistance to unreachable is NaN", Double.isNaN(graph.dijkstraDistance("A", "E")));
+        eq("dijkstraDistance to self", 0.0, graph.dijkstraDistance("A", "A"));
+        check("hasPath A -> D", graph.hasPath("A", "D"));
+        check("hasPath A -> E is false", !graph.hasPath("A", "E"));
+        check("hasPath to self", graph.hasPath("A", "A"));
         eq("weight(A, C)", 10.0, graph.weight("A", "C"));
         check("setWeight", graph.setWeight("A", "C", 2.0));
         eq("weight after setWeight", 2.0, graph.weight("A", "C"));

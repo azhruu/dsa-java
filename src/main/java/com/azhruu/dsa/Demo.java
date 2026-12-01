@@ -508,6 +508,11 @@ public class Demo {
                 + " (B=3 via C, not 4 direct)");
         System.out.println("path A -> F:    " + wgraph.dijkstraPath("A", "F")
                 + " (cost 13: A-C-B-D-E-F)");
+        System.out.println("distance A -> F: " + wgraph.dijkstraDistance("A", "F")
+                + " (same cost as the path, without walking it)"
+                + ", distance A -> G: " + wgraph.dijkstraDistance("A", "G") + " (unreachable is NaN)");
+        System.out.println("hasPath A -> F: " + wgraph.hasPath("A", "F")
+                + ", hasPath A -> G: " + wgraph.hasPath("A", "G") + " (isolated, no path)");
         System.out.println("path A -> E:    " + wgraph.dijkstraPath("A", "E") + " (cost 10)");
         System.out.println("path A -> G:    " + wgraph.dijkstraPath("A", "G") + " (unreachable)");
         wgraph.addEdge("A", "B", 9); // duplicate: ignored, weight stays 4

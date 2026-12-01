@@ -216,6 +216,25 @@ public class WeightedGraph<T> {
     }
 
     /**
+     * The cheapest distance from {@code source} to {@code goal}, or
+     * NaN when no route exists -- the single-number answer to
+     * {@code dijkstraPath}'s route, so a caller that only needs the
+     * cost does not have to walk the path and add the weights up.
+     * Same convention as {@code weight}: a missing edge is NaN.
+     */
+    public double dijkstraDistance(T source, T goal) {
+        if (goal == null || !adjacency.containsKey(goal))
+            throw new IllegalArgumentException("unknown vertex: " + goal);
+        Double distance = dijkstra(source).distances.get(goal);
+        return distance == null ? Double.NaN : distance;
+    }
+
+    /** True if a route exists from {@code source} to {@code goal}; false when the goal is unreachable. */
+    public boolean hasPath(T source, T goal) {
+        return !dijkstraPath(source, goal).isEmpty();
+    }
+
+    /**
      * One Dijkstra pass from {@code source}, keeping each reachable
      * vertex's cheapest distance and the parent it was reached by.
      * The priority queue is this project's own min-heap: a vertex
