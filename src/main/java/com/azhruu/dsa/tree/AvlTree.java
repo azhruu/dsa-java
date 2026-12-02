@@ -248,6 +248,28 @@ public class AvlTree<T extends Comparable<T>> {
                 && isBalanced(node.left) && isBalanced(node.right);
     }
 
+    /**
+     * True when the tree satisfies every AVL invariant at once: the keys
+     * are in BST order, every node's balance factor is within [-1, 1],
+     * and every stored height matches the height recomputed from its
+     * children. One walk, O(n). An empty tree is valid.
+     */
+    public boolean isValid() {
+        List<T> keys = inOrder();
+        for (int i = 1; i < keys.size(); i++) {
+            if (keys.get(i - 1).compareTo(keys.get(i)) >= 0) return false;
+        }
+        return isBalanced() && heightsValid(root);
+    }
+
+    /** True when every node's stored height equals 1 + max(child heights). */
+    private boolean heightsValid(Node<T> node) {
+        if (node == null) return true;
+        int expected = 1 + Math.max(height(node.left), height(node.right));
+        return node.height == expected
+                && heightsValid(node.left) && heightsValid(node.right);
+    }
+
     /** Total rotations performed so far (single and double count as 1 each). */
     public int getRotationCount() { return rotations; }
 

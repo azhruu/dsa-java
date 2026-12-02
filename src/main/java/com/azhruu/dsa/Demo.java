@@ -138,6 +138,7 @@ public class Demo {
                     + " -> in-order " + avl.inOrder()
                     + ", height=" + avl.height()
                     + ", balanced=" + avl.isBalanced()
+                    + ", valid=" + avl.isValid()
                     + ", rotations=" + avl.getRotationCount());
         }
         // Sorted input: a plain BST would become a 9-high chain; the AVL
@@ -161,7 +162,8 @@ public class Demo {
         avl.delete(20);  // one child
         avl.delete(50);  // two children (root)
         System.out.println("after deletes: " + avl.inOrder()
-                + ", height=" + avl.height() + ", balanced=" + avl.isBalanced());
+                + ", height=" + avl.height() + ", balanced=" + avl.isBalanced()
+                + ", valid=" + avl.isValid());
         System.out.println("delete missing 99 -> " + avl.delete(99) + " (size=" + avl.size() + ")");
         avl.clear();
         System.out.println("clear -> empty=" + avl.isEmpty() + ", size=" + avl.size()

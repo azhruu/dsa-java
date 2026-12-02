@@ -44,3 +44,4 @@ Each item = one complete, tested structure or feature.
 - [x] BinarySearchTree.isValid() (checks the BST ordering invariant via one in-order walk, O(n); empty tree is valid) — polish, added after the roadmap was complete
 - [x] Graph.hasPath() (reachability check, true when a route exists, O(V + E)) — polish, added after the roadmap was complete
 - [x] WeightedGraph.dijkstraDistance() + hasPath() (single-pair cheapest distance, NaN when unreachable; reachability check) — polish, added after the roadmap was complete
+- [x] AvlTree.isValid() (checks BST ordering, balance factors and stored heights in one walk, O(n); empty tree is valid) — polish, added after the roadmap was complete

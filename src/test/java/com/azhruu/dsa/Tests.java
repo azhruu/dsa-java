@@ -361,6 +361,7 @@ public final class Tests {
         for (int v = 1; v <= 7; v++) check("insert " + v, avl.insert(v));
         eq("inOrder is sorted", Arrays.asList(1, 2, 3, 4, 5, 6, 7), avl.inOrder());
         check("stays balanced", avl.isBalanced());
+        check("valid after inserts", avl.isValid());
         // Height counts edges: a single node is 0, this tree is 2.
         eq("height of 7 balanced nodes", 2, avl.height());
         check("rotations happened", avl.getRotationCount() > 0);
@@ -370,14 +371,17 @@ public final class Tests {
         check("contains absent", !avl.contains(9));
         check("delete(4)", avl.delete(4));
         check("balanced after delete", avl.isBalanced());
+        check("still valid after delete", avl.isValid());
         eq("inOrder after delete", Arrays.asList(1, 2, 3, 5, 6, 7), avl.inOrder());
         check("delete missing returns false", !avl.delete(9));
         avl.clear();
         check("clear empties the tree", avl.isEmpty() && avl.size() == 0);
         check("clear resets the rotation count", avl.getRotationCount() == 0);
         check("empty tree is balanced", avl.isBalanced());
+        check("empty tree is valid", avl.isValid());
         avl.insert(99);
         eq("usable after clear", Arrays.asList(99), avl.inOrder());
+        check("valid after clear + insert", avl.isValid());
     }
 
     private static void testHeap() {
