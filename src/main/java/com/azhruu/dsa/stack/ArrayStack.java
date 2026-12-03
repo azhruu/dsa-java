@@ -1,6 +1,7 @@
 package com.azhruu.dsa.stack;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /** Generic stack on a dynamically growing array. LIFO order. */
 public class ArrayStack<T> {
@@ -30,6 +31,15 @@ public class ArrayStack<T> {
     public T peek() {
         if (isEmpty()) throw new IllegalStateException("stack is empty");
         return (T) data[top - 1];
+    }
+
+    /** True when the value is anywhere in the stack; a linear scan, O(n). */
+    public boolean contains(T value) {
+        Objects.requireNonNull(value, "value must not be null");
+        for (int i = 0; i < top; i++) {
+            if (value.equals(data[i])) return true;
+        }
+        return false;
     }
 
     /** Empty the stack, releasing the stored values for collection. */

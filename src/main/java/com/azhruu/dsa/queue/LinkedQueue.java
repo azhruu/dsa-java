@@ -1,5 +1,7 @@
 package com.azhruu.dsa.queue;
 
+import java.util.Objects;
+
 /** Generic FIFO queue on singly linked nodes. No fixed capacity. */
 public class LinkedQueue<T> {
 
@@ -32,6 +34,15 @@ public class LinkedQueue<T> {
     public T peek() {
         if (isEmpty()) throw new IllegalStateException("queue is empty");
         return head.value;
+    }
+
+    /** True when the value is anywhere in the queue; a linear scan, O(n). */
+    public boolean contains(T value) {
+        Objects.requireNonNull(value, "value must not be null");
+        for (Node<T> cur = head; cur != null; cur = cur.next) {
+            if (value.equals(cur.value)) return true;
+        }
+        return false;
     }
 
     /** Empty the queue, dropping every node so it can be collected. */

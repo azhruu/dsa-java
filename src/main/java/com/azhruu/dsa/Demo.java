@@ -59,6 +59,8 @@ public class Demo {
         ArrayStack<String> stack = new ArrayStack<>();
         stack.push("first"); stack.push("second"); stack.push("third");
         System.out.println("stack: " + stack);
+        System.out.println("contains(second)=" + stack.contains("second")
+                + ", contains(missing)=" + stack.contains("missing"));
         System.out.println("pop -> " + stack.pop() + ", peek -> " + stack.peek());
         stack.clear();
         System.out.println("clear -> " + stack + " (size=" + stack.size() + ")");
@@ -69,18 +71,24 @@ public class Demo {
         ArrayQueue<String> queue = new ArrayQueue<>();
         queue.enqueue("Ali"); queue.enqueue("Sara"); queue.enqueue("Bilal");
         System.out.println("queue: " + queue);
+        System.out.println("contains(Sara)=" + queue.contains("Sara")
+                + ", contains(missing)=" + queue.contains("missing"));
         System.out.println("dequeue -> " + queue.dequeue() + ", peek -> " + queue.peek());
 
         System.out.println("\n=== LinkedStack ===");
         LinkedStack<String> lstack = new LinkedStack<>();
         lstack.push("first"); lstack.push("second"); lstack.push("third");
         System.out.println("stack: " + lstack);
+        System.out.println("contains(second)=" + lstack.contains("second")
+                + ", contains(missing)=" + lstack.contains("missing"));
         System.out.println("pop -> " + lstack.pop() + ", peek -> " + lstack.peek() + ", size=" + lstack.size());
 
         System.out.println("\n=== LinkedQueue ===");
         LinkedQueue<String> lqueue = new LinkedQueue<>();
         lqueue.enqueue("Ali"); lqueue.enqueue("Sara"); lqueue.enqueue("Bilal");
         System.out.println("queue: " + lqueue);
+        System.out.println("contains(Sara)=" + lqueue.contains("Sara")
+                + ", contains(missing)=" + lqueue.contains("missing"));
         System.out.println("dequeue -> " + lqueue.dequeue() + ", peek -> " + lqueue.peek() + ", size=" + lqueue.size());
 
         System.out.println("\n=== PriorityQueue ===");
@@ -90,6 +98,8 @@ public class Demo {
         pqueue.enqueue("normal feature", 2);
         pqueue.enqueue("another urgent", 1);
         System.out.println("queue: " + pqueue);
+        System.out.println("contains(urgent bugfix)=" + pqueue.contains("urgent bugfix")
+                + ", contains(missing)=" + pqueue.contains("missing"));
         System.out.println("peek -> " + pqueue.peek() + " (p" + pqueue.peekPriority() + ")");
         System.out.print("drain order: ");
         while (!pqueue.isEmpty()) {

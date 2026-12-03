@@ -1,5 +1,7 @@
 package com.azhruu.dsa.queue;
 
+import java.util.Objects;
+
 /** Generic FIFO queue on a circular array buffer. */
 public class ArrayQueue<T> {
 
@@ -39,6 +41,15 @@ public class ArrayQueue<T> {
         data = bigger;
         head = 0;
         tail = size;
+    }
+
+    /** True when the value is anywhere in the queue; a linear scan, O(n). */
+    public boolean contains(T value) {
+        Objects.requireNonNull(value, "value must not be null");
+        for (int i = 0; i < size; i++) {
+            if (value.equals(data[(head + i) % data.length])) return true;
+        }
+        return false;
     }
 
     /** Empty the queue, releasing the stored values for collection. */

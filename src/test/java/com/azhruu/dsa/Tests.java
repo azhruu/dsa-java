@@ -181,6 +181,8 @@ public final class Tests {
         stack.push(30);
         eq("toString shows top first", "top -> 30 | 20 | 10", stack.toString());
         eq("peek", 30, stack.peek());
+        check("contains present/absent", stack.contains(20) && !stack.contains(99));
+        throwsCheck("contains(null)", NullPointerException.class, () -> stack.contains(null));
         eq("pop order", 30, stack.pop());
         eq("pop order", 20, stack.pop());
         eq("pop order", 10, stack.pop());
@@ -211,6 +213,8 @@ public final class Tests {
         stack.push("b");
         stack.push("c");
         eq("peek", "c", stack.peek());
+        check("contains present/absent", stack.contains("b") && !stack.contains("z"));
+        throwsCheck("contains(null)", NullPointerException.class, () -> stack.contains(null));
         eq("pop order", "c", stack.pop());
         eq("pop order", "b", stack.pop());
         eq("pop order", "a", stack.pop());
@@ -235,12 +239,15 @@ public final class Tests {
         queue.enqueue(30);
         eq("toString shows front first", "front -> 10 | 20 | 30 <- back", queue.toString());
         eq("peek", 10, queue.peek());
+        check("contains present/absent", queue.contains(20) && !queue.contains(99));
+        throwsCheck("contains(null)", NullPointerException.class, () -> queue.contains(null));
         eq("dequeue order", 10, queue.dequeue());
         eq("dequeue order", 20, queue.dequeue());
         // Wrap-around: the freed slots at the front are reused.
         queue.enqueue(40);
         queue.enqueue(50);
         eq("after wrap-around", "front -> 30 | 40 | 50 <- back", queue.toString());
+        check("contains across wrap-around", queue.contains(40) && !queue.contains(99));
         eq("dequeue order", 30, queue.dequeue());
         eq("dequeue order", 40, queue.dequeue());
         eq("dequeue order", 50, queue.dequeue());
@@ -271,6 +278,8 @@ public final class Tests {
         queue.enqueue("b");
         queue.enqueue("c");
         eq("peek", "a", queue.peek());
+        check("contains present/absent", queue.contains("b") && !queue.contains("z"));
+        throwsCheck("contains(null)", NullPointerException.class, () -> queue.contains(null));
         eq("dequeue order", "a", queue.dequeue());
         eq("dequeue order", "b", queue.dequeue());
         eq("dequeue order", "c", queue.dequeue());
@@ -296,6 +305,8 @@ public final class Tests {
         queue.enqueue("also-urgent", 1);
         eq("peek is highest priority", "urgent", queue.peek());
         eq("peekPriority", 1, queue.peekPriority());
+        check("contains present/absent", queue.contains("mid") && !queue.contains("nope"));
+        throwsCheck("contains(null)", NullPointerException.class, () -> queue.contains(null));
         // Lowest priority number first; equal priorities stay FIFO.
         List<String> drain = new ArrayList<>();
         while (!queue.isEmpty()) drain.add(queue.dequeue());

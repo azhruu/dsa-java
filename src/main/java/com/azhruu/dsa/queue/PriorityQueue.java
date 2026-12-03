@@ -1,5 +1,7 @@
 package com.azhruu.dsa.queue;
 
+import java.util.Objects;
+
 /**
  * Priority queue backed by a sorted singly linked list.
  *
@@ -61,6 +63,15 @@ public class PriorityQueue<T> {
     public int peekPriority() {
         if (isEmpty()) throw new IllegalStateException("priority queue is empty");
         return head.priority;
+    }
+
+    /** True when the value is anywhere in the queue, at any priority; a linear scan, O(n). */
+    public boolean contains(T value) {
+        Objects.requireNonNull(value, "value must not be null");
+        for (Node<T> cur = head; cur != null; cur = cur.next) {
+            if (value.equals(cur.value)) return true;
+        }
+        return false;
     }
 
     /** Empty the queue, dropping every node so it can be collected. */

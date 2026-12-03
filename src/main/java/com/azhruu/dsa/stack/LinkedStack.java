@@ -1,5 +1,7 @@
 package com.azhruu.dsa.stack;
 
+import java.util.Objects;
+
 /** Generic stack on singly linked nodes. LIFO order, no fixed capacity. */
 public class LinkedStack<T> {
 
@@ -31,6 +33,15 @@ public class LinkedStack<T> {
     public T peek() {
         if (isEmpty()) throw new IllegalStateException("stack is empty");
         return top.value;
+    }
+
+    /** True when the value is anywhere in the stack; a linear scan, O(n). */
+    public boolean contains(T value) {
+        Objects.requireNonNull(value, "value must not be null");
+        for (Node<T> cur = top; cur != null; cur = cur.next) {
+            if (value.equals(cur.value)) return true;
+        }
+        return false;
     }
 
     /** Empty the stack, dropping every node so it can be collected. */

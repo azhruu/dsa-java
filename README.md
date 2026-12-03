@@ -11,8 +11,8 @@
 | Area | Structures |
 |---|---|
 | Lists | Singly Linked List (insert / delete / search / reverse, removeFirst / removeLast, clear), Doubly Linked List (forward / backward traversal, clear) |
-| Stacks | Array Stack (dynamic growth, clear), Linked Stack (unbounded, clear) |
-| Queues | Circular Array Queue (clear), Linked Queue (unbounded, clear), Priority Queue (sorted linked list, FIFO within a priority, clear) |
+| Stacks | Array Stack (dynamic growth, contains, clear), Linked Stack (unbounded, contains, clear) |
+| Queues | Circular Array Queue (contains, clear), Linked Queue (unbounded, contains, clear), Priority Queue (sorted linked list, FIFO within a priority, contains, clear) |
 | Trees | Binary Search Tree (insert / search / delete, in-order / pre-order / post-order / level-order traversals, validity check, clear), AVL Tree (self-balancing insert / delete, LL / RR / LR / RL rotations, in-order / pre-order / post-order / level-order traversals, balance check, clear + rotation-count reset) |
 | Heaps | Max/Min Heap (insert / extract / peek, contains, clear, O(n) heapify, heap-property check) |
 | Hashing | Hash Table with separate chaining (put / get / remove, collision chains, auto-rehash at 0.75 load, clear), Open-Addressing Hash Table with linear probing (probe sequences, tombstone deletes, probe counts, auto-rehash at 0.7 load, clear drops tombstones and resets the probe count) |
