@@ -4,16 +4,21 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Sorting utilities: merge sort, quick sort and heap sort behind one
- * API, plus a small benchmark helper that times each algorithm on the
- * same input so they can be compared honestly.
+ * Sorting utilities: merge sort, quick sort, heap sort and shell sort
+ * behind one API, plus a small benchmark helper that times each
+ * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the three, with a
+ * Quick sort is in place and usually the fastest of the four, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
+ * Shell sort is insertion sort with a shrinking gap (halving gap
+ * sequence): far-apart elements move into place early, so the final
+ * gap-1 pass runs on a nearly sorted array. It is in place and not
+ * stable; its cost is gap-dependent, O(n log n) best and O(n^2)
+ * worst with this sequence.
  *
  * <p>Comparison and swap counts for the most recent sort are available
  * through {@link #lastComparisons()} and {@link #lastSwaps()}. For
@@ -25,7 +30,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -64,7 +69,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE is stable; QUICK and HEAP are not.
+     * in place. MERGE is stable; QUICK, HEAP and SHELL are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -72,6 +77,7 @@ public final class Sorting {
             case MERGE: mergeSort(array); break;
             case QUICK: quickSort(array); break;
             case HEAP: heapSort(array); break;
+            case SHELL: shellSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -253,6 +259,43 @@ public final class Sorting {
         HeapSort.sortDescending(array);
         comparisons = HeapSort.lastComparisons();
         swaps = HeapSort.lastSwaps();
+    }
+
+    /** Shell sort, ascending. In place, not stable; halving gap sequence. */
+    public static <T extends Comparable<T>> void shellSort(T[] array) {
+        shellSort(array, true);
+    }
+
+    /** Shell sort, descending. In place, not stable; halving gap sequence. */
+    public static <T extends Comparable<T>> void shellSortDescending(T[] array) {
+        shellSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void shellSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Halving gap sequence: insertion-sort each gap-spaced
+        // subsequence, so far-apart elements move into place early
+        // and the final gap-1 pass (plain insertion sort) runs on a
+        // nearly sorted array. A shift counts as a move, the same
+        // convention as the insertion-sort finish in quick sort.
+        for (int gap = array.length / 2; gap > 0; gap /= 2) {
+            for (int i = gap; i < array.length; i++) {
+                T key = array[i];
+                int j = i;
+                while (j >= gap) {
+                    comparisons++;
+                    if (inOrder(array[j - gap], key, ascending)) break;
+                    array[j] = array[j - gap];
+                    swaps++;
+                    j -= gap;
+                }
+                array[j] = key;
+                swaps++;
+            }
+        }
     }
 
     /**

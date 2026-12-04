@@ -46,3 +46,4 @@ Each item = one complete, tested structure or feature.
 - [x] WeightedGraph.dijkstraDistance() + hasPath() (single-pair cheapest distance, NaN when unreachable; reachability check) — polish, added after the roadmap was complete
 - [x] AvlTree.isValid() (checks BST ordering, balance factors and stored heights in one walk, O(n); empty tree is valid) — polish, added after the roadmap was complete
 - [x] contains() on every stack & queue (ArrayStack, LinkedStack, ArrayQueue, LinkedQueue, PriorityQueue — linear scan, O(n); null rejected; ArrayQueue scan follows the circular wrap) — polish, added after the roadmap was complete
+- [x] Shell Sort in the Sorting utilities (halving gap sequence, ascending / descending, Algorithm.SHELL dispatch + benchmark, demo + tests) — polish, added after the roadmap was complete
