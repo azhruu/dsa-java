@@ -107,6 +107,44 @@ public class AvlTree<T extends Comparable<T>> {
         return cur.value;
     }
 
+    /**
+     * Greatest key less than or equal to {@code value}, or null when
+     * every key is larger. Walks down once, remembering the best
+     * candidate seen so far - O(log n) here, since the tree stays
+     * balanced. Null keys are rejected.
+     */
+    public T floor(T value) {
+        if (value == null) throw new IllegalArgumentException("null keys are not allowed");
+        T best = null;
+        Node<T> cur = root;
+        while (cur != null) {
+            int cmp = value.compareTo(cur.value);
+            if (cmp == 0) return cur.value;
+            if (cmp < 0) cur = cur.left;
+            else { best = cur.value; cur = cur.right; }
+        }
+        return best;
+    }
+
+    /**
+     * Smallest key greater than or equal to {@code value}, or null when
+     * every key is smaller. The mirror of {@link #floor}: walks down
+     * once, remembering the best candidate - O(log n). Null keys are
+     * rejected.
+     */
+    public T ceiling(T value) {
+        if (value == null) throw new IllegalArgumentException("null keys are not allowed");
+        T best = null;
+        Node<T> cur = root;
+        while (cur != null) {
+            int cmp = value.compareTo(cur.value);
+            if (cmp == 0) return cur.value;
+            if (cmp > 0) cur = cur.right;
+            else { best = cur.value; cur = cur.left; }
+        }
+        return best;
+    }
+
     /** Keys in sorted (ascending) order. */
     public List<T> inOrder() {
         List<T> out = new ArrayList<>();

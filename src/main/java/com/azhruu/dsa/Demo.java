@@ -121,6 +121,9 @@ public class Demo {
                 + ", height=" + bst.height() + ", size=" + bst.size()
                 + ", valid=" + bst.isValid());
         System.out.println("contains(35)=" + bst.contains(35) + ", contains(99)=" + bst.contains(99));
+        System.out.println("floor(45)=" + bst.floor(45) + ", ceiling(45)=" + bst.ceiling(45)
+                + " (nearest keys around a missing value; floor(10)=" + bst.floor(10)
+                + ", ceiling(90)=" + bst.ceiling(90) + " when nothing is on that side)");
         System.out.println("duplicate insert(40) -> " + bst.insert(40) + " (size=" + bst.size() + ")");
         bst.delete(20); // leaf
         System.out.println("delete leaf 20:      " + bst.inOrder());
@@ -167,6 +170,9 @@ public class Demo {
         System.out.println("level-order: " + avl.levelOrder());
         System.out.println("min=" + avl.min() + ", max=" + avl.max()
                 + ", contains(50)=" + avl.contains(50) + ", contains(55)=" + avl.contains(55));
+        System.out.println("floor(55)=" + avl.floor(55) + ", ceiling(55)=" + avl.ceiling(55)
+                + " (nearest keys around a missing value; ceiling(105)=" + avl.ceiling(105)
+                + " when nothing is larger)");
         System.out.println("duplicate insert(50) -> " + avl.insert(50) + " (size=" + avl.size() + ")");
         avl.delete(100); // leaf
         avl.delete(20);  // one child
