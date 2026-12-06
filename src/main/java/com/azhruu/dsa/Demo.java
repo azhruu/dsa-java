@@ -271,7 +271,7 @@ public class Demo {
         HeapSort.sort(words);
         System.out.println("sort strings: " + java.util.Arrays.toString(words));
 
-        System.out.println("\n=== Sorting utilities (merge / quick / heap / shell) ===");
+        System.out.println("\n=== Sorting utilities (merge / quick / heap / shell / radix) ===");
         Integer[] data = {42, 7, 19, 3, 88, 15, 64, 27};
         Integer[] mergeSorted = Sorting.sortedCopy(data, Sorting.Algorithm.MERGE);
         System.out.println("mergeSort{42,7,19,3,88,15,64,27}: " + java.util.Arrays.toString(mergeSorted)
@@ -290,6 +290,11 @@ public class Demo {
         System.out.println("shellSort{42,7,19,3,88,15,64,27}: " + java.util.Arrays.toString(shellSorted)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", moves=" + Sorting.lastSwaps() + ")");
+        int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
+        Sorting.radixSort(radixData);
+        System.out.println("radixSort{170,45,75,90,802,24,2,66,-5,-100}: " + java.util.Arrays.toString(radixData)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", writes=" + Sorting.lastSwaps() + ")");
         // All four agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);

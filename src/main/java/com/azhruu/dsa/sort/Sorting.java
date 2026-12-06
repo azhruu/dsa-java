@@ -20,6 +20,14 @@ import java.util.Random;
  * stable; its cost is gap-dependent, O(n log n) best and O(n^2)
  * worst with this sequence.
  *
+ * <p>Radix sort works on {@code int[]} only (it sorts digits, not
+ * {@link Comparable} values): least-significant-digit, base 256, four
+ * passes of one byte each, stable, O(4 * (n + 256)) time and O(n)
+ * extra space, with the sign bit flipped so the full signed range --
+ * negatives included -- sorts in the right order. It makes no
+ * comparisons at all, so {@link #lastComparisons()} is 0 after a
+ * radix sort and {@link #lastSwaps()} counts element writes.
+ *
  * <p>Comparison and swap counts for the most recent sort are available
  * through {@link #lastComparisons()} and {@link #lastSwaps()}. For
  * merge sort a "swap" is an element written back into the array, and
@@ -296,6 +304,60 @@ public final class Sorting {
                 swaps++;
             }
         }
+    }
+
+    /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
+    public static void radixSort(int[] array) {
+        radixSort(array, true);
+    }
+
+    /** Radix sort for int arrays, descending. Stable within equal values, O(4 * (n + 256)) time. */
+    public static void radixSortDescending(int[] array) {
+        radixSort(array, false);
+    }
+
+    private static void radixSort(int[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        // Least-significant-digit radix sort, base 256: four passes, one
+        // per byte. Flipping the sign bit makes the unsigned byte order
+        // match signed int order, so negatives (including
+        // Integer.MIN_VALUE) sort correctly, and each pass is a stable
+        // counting sort on one byte: O(n + 256) time, O(n) extra space.
+        int[] aux = new int[array.length];
+        int[] src = array;
+        int[] dst = aux;
+        for (int pass = 0; pass < 4; pass++) {
+            int[] count = new int[256];
+            for (int value : src) count[digit(value, pass)]++;
+            // Prefix sums: count[d] becomes the end position of digit d.
+            for (int d = 1; d < 256; d++) count[d] += count[d - 1];
+            // Walk right to left so equal values keep their order.
+            for (int i = src.length - 1; i >= 0; i--) {
+                dst[--count[digit(src[i], pass)]] = src[i];
+                swaps++;
+            }
+            int[] tmp = src;
+            src = dst;
+            dst = tmp;
+        }
+        // Four (even) passes put the sorted data back in `array`.
+        if (src != array) System.arraycopy(src, 0, array, 0, array.length);
+        if (!ascending) {
+            for (int i = 0, j = array.length - 1; i < j; i++, j--) {
+                int tmp = array[i];
+                array[i] = array[j];
+                array[j] = tmp;
+                swaps++;
+            }
+        }
+    }
+
+    /** The pass-th byte of value, with the sign bit flipped so signed order matches byte order. */
+    private static int digit(int value, int pass) {
+        return ((value ^ Integer.MIN_VALUE) >>> (pass * 8)) & 0xFF;
     }
 
     /**
