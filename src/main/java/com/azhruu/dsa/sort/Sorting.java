@@ -28,6 +28,14 @@ import java.util.Random;
  * comparisons at all, so {@link #lastComparisons()} is 0 after a
  * radix sort and {@link #lastSwaps()} counts element writes.
  *
+ * <p>Counting sort also works on {@code int[]} only: it counts how
+ * often each value occurs instead of comparing values, so it runs in
+ * O(n + k) time and O(n + k) extra space, where k is the value range
+ * (max - min + 1). That is linear when the range is small and wasteful
+ * when it is huge, so a range over {@link #MAX_COUNTING_RANGE} is
+ * rejected with {@link IllegalArgumentException} -- use radix sort
+ * there instead. It is stable and makes no comparisons.
+ *
  * <p>Comparison and swap counts for the most recent sort are available
  * through {@link #lastComparisons()} and {@link #lastSwaps()}. For
  * merge sort a "swap" is an element written back into the array, and
@@ -358,6 +366,59 @@ public final class Sorting {
     /** The pass-th byte of value, with the sign bit flipped so signed order matches byte order. */
     private static int digit(int value, int pass) {
         return ((value ^ Integer.MIN_VALUE) >>> (pass * 8)) & 0xFF;
+    }
+
+/** Largest value range counting sort will allocate a count array for. */
+    public static final int MAX_COUNTING_RANGE = 10_000_000;
+
+    /** Counting sort for int arrays, ascending. Stable, O(n + k) time and space, k = value range. */
+    public static void countingSort(int[] array) {
+        countingSort(array, true);
+    }
+
+    /** Counting sort for int arrays, descending. Stable within equal values, O(n + k) time and space. */
+    public static void countingSortDescending(int[] array) {
+        countingSort(array, false);
+    }
+
+    private static void countingSort(int[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        int min = array[0];
+        int max = array[0];
+        for (int value : array) {
+            if (value < min) min = value;
+            if (value > max) max = value;
+        }
+        // k is the value range; the count array is O(k), so refuse a
+        // range that would dwarf the input instead of allocating it.
+        long range = (long) max - min + 1;
+        if (range > MAX_COUNTING_RANGE) {
+            throw new IllegalArgumentException(
+                    "counting sort value range " + range + " exceeds MAX_COUNTING_RANGE ("
+                            + MAX_COUNTING_RANGE + "); use radixSort for wide ranges");
+        }
+        int[] count = new int[(int) range];
+        for (int value : array) count[value - min]++;
+        // Prefix sums: count[v] becomes the end position of value v + min.
+        for (int i = 1; i < count.length; i++) count[i] += count[i - 1];
+        // Walk right to left so equal values keep their order (stable).
+        int[] aux = new int[array.length];
+        for (int i = array.length - 1; i >= 0; i--) {
+            aux[--count[array[i] - min]] = array[i];
+            swaps++;
+        }
+        System.arraycopy(aux, 0, array, 0, array.length);
+        if (!ascending) {
+            for (int i = 0, j = array.length - 1; i < j; i++, j--) {
+                int tmp = array[i];
+                array[i] = array[j];
+                array[j] = tmp;
+                swaps++;
+            }
+        }
     }
 
     /**

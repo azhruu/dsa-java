@@ -560,6 +560,22 @@ public final class Tests {
         int[] radixEmpty = {};
         Sorting.radixSort(radixEmpty);
         eq("radixSort empty array", "[]", Arrays.toString(radixEmpty));
+        int[] countingData = {4, 2, 2, 8, 3, 3, 1, -2, 0};
+        Sorting.countingSort(countingData);
+        eq("countingSort", "[-2, 0, 1, 2, 2, 3, 3, 4, 8]", Arrays.toString(countingData));
+        check("countingSort makes no comparisons", Sorting.lastComparisons() == 0);
+        check("countingSort counted writes", Sorting.lastSwaps() > 0);
+        int[] countingDesc = {4, 2, 8, 3, 1};
+        Sorting.countingSortDescending(countingDesc);
+        eq("countingSortDescending", "[8, 4, 3, 2, 1]", Arrays.toString(countingDesc));
+        int[] countingEmpty = {};
+        Sorting.countingSort(countingEmpty);
+        eq("countingSort empty array", "[]", Arrays.toString(countingEmpty));
+        int[] countingOne = {7};
+        Sorting.countingSort(countingOne);
+        eq("countingSort single element", "[7]", Arrays.toString(countingOne));
+        throwsCheck("countingSort rejects a huge value range", IllegalArgumentException.class,
+                () -> Sorting.countingSort(new int[] {0, Integer.MAX_VALUE}));
         a = unsorted.clone();
         Sorting.sort(a, Sorting.Algorithm.QUICK);
         eq("sort(QUICK)", sorted, Arrays.asList(a));

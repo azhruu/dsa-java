@@ -16,7 +16,7 @@
 | Trees | Binary Search Tree (insert / search / delete, in-order / pre-order / post-order / level-order traversals, validity check, clear), AVL Tree (self-balancing insert / delete, LL / RR / LR / RL rotations, in-order / pre-order / post-order / level-order traversals, balance check, clear + rotation-count reset) |
 | Heaps | Max/Min Heap (insert / extract / peek, contains, clear, O(n) heapify, heap-property check) |
 | Hashing | Hash Table with separate chaining (put / get / remove, collision chains, auto-rehash at 0.75 load, clear), Open-Addressing Hash Table with linear probing (probe sequences, tombstone deletes, probe counts, auto-rehash at 0.7 load, clear drops tombstones and resets the probe count) |
-| Sorting | Heap Sort (in-place, O(n log n) in every case, ascending / descending, sorted copy, comparison & swap counts), Merge Sort (stable, O(n log n), O(n) extra space), Quick Sort (median-of-three pivot, insertion-sort finish, O(n log n) average), Shell Sort (in-place, halving gap sequence, O(n log n) best / O(n²) worst, ascending / descending), Radix Sort (LSD base-256 on int arrays, stable, O(4·(n + 256)), full signed range incl. negatives), Sorting utilities (one API for merge / quick / heap / shell, sorted copy, deterministic shuffle, timed benchmark) |
+| Sorting | Heap Sort (in-place, O(n log n) in every case, ascending / descending, sorted copy, comparison & swap counts), Merge Sort (stable, O(n log n), O(n) extra space), Quick Sort (median-of-three pivot, insertion-sort finish, O(n log n) average), Shell Sort (in-place, halving gap sequence, O(n log n) best / O(n²) worst, ascending / descending), Radix Sort (LSD base-256 on int arrays, stable, O(4·(n + 256)), full signed range incl. negatives), Counting Sort (stable, O(n + k) on int arrays when the value range k is small; ranges over 10,000,000 rejected in favour of radix sort), Sorting utilities (one API for merge / quick / heap / shell, sorted copy, deterministic shuffle, timed benchmark) |
 | Searching | Binary search utilities (binary search on int[] and Comparables, range search, first / last occurrence, lower / upper bound, rotated-array search, rotated minimum, comparison counts) |
 | Graphs | Graph (adjacency list, directed / undirected, BFS visit order, shortest-path distances & paths, DFS visit order & paths, DFS forest, cycle detection, topological sort, connected components, clear), Weighted Graph (Dijkstra shortest-path distances & paths, single-pair cheapest distance — NaN when unreachable — reachability check, non-negative weights, min-heap priority queue, clear) |
 
@@ -57,6 +57,7 @@ prevent.
 | Heap Sort | O(n log n) | O(n log n) | O(n log n) | O(1) | In-place |
 | Shell Sort | O(n log n) | O(n^1.5) | O(n²) | O(1) | Halving gap sequence; in-place, not stable |
 | Radix Sort | O(d·(n + k)) | O(d·(n + k)) | O(d·(n + k)) | O(n) | LSD base-256 on int[]; stable, no comparisons, full signed range |
+| Counting Sort | O(n + k) | O(n + k) | O(n + k) | O(n + k) | Counts values on int[]; stable, no comparisons, k = value range (capped at 10,000,000) |
 | Binary Search | O(1) | O(log n) | O(log n) | O(1) | Sorted input; rotated-array search is also O(log n) |
 
 ### Graphs
