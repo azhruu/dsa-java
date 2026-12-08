@@ -546,6 +546,28 @@ public final class Tests {
         eq("shellSort empty array", Arrays.asList(), Arrays.asList(shellEmpty));
         Sorting.Timing shellTiming = Sorting.benchmark(Sorting.Algorithm.SHELL, unsorted.clone());
         check("benchmark reports SHELL", shellTiming.algorithm == Sorting.Algorithm.SHELL);
+        a = unsorted.clone();
+        Sorting.insertionSort(a);
+        eq("insertionSort", sorted, Arrays.asList(a));
+        check("insertionSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("insertionSort counted moves", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.insertionSortDescending(a);
+        eq("insertionSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.INSERTION);
+        eq("sort(INSERTION)", sorted, Arrays.asList(a));
+        Integer[] insertionEmpty = {};
+        Sorting.insertionSort(insertionEmpty);
+        eq("insertionSort empty array", Arrays.asList(), Arrays.asList(insertionEmpty));
+        Integer[] insertionSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.insertionSort(insertionSortedInput);
+        eq("insertionSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(insertionSortedInput));
+        eq("insertionSort sorted input is O(n): n - 1 comparisons", 5L,
+                Sorting.lastComparisons());
+        Sorting.Timing insertionTiming = Sorting.benchmark(Sorting.Algorithm.INSERTION, unsorted.clone());
+        check("benchmark reports INSERTION", insertionTiming.algorithm == Sorting.Algorithm.INSERTION);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

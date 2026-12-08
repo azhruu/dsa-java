@@ -4,13 +4,14 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Sorting utilities: merge sort, quick sort, heap sort and shell sort
+ * Sorting utilities: merge sort, quick sort, heap sort, shell sort
+ * and insertion sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the four, with a
+ * Quick sort is in place and usually the fastest of the five, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -18,7 +19,11 @@ import java.util.Random;
  * sequence): far-apart elements move into place early, so the final
  * gap-1 pass runs on a nearly sorted array. It is in place and not
  * stable; its cost is gap-dependent, O(n log n) best and O(n^2)
- * worst with this sequence.
+ * worst with this sequence. Insertion sort grows a sorted prefix one
+ * element at a time, shifting larger elements right to make room:
+ * stable, in place, O(n) on already-sorted input and O(n^2) in
+ * general, which makes it the right tool for small or nearly sorted
+ * arrays (and the finish quick sort uses on small partitions).
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -46,7 +51,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -70,7 +75,7 @@ public final class Sorting {
 
         @Override
         public String toString() {
-            return String.format("%-5s %8.2f ms  (comparisons=%,d, swaps=%,d)",
+            return String.format("%-9s %8.2f ms  (comparisons=%,d, swaps=%,d)",
                     algorithm, millis(), comparisons, swaps);
         }
     }
@@ -85,7 +90,8 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE is stable; QUICK, HEAP and SHELL are not.
+     * in place. MERGE and INSERTION are stable; QUICK, HEAP and
+     * SHELL are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -94,6 +100,7 @@ public final class Sorting {
             case QUICK: quickSort(array); break;
             case HEAP: heapSort(array); break;
             case SHELL: shellSort(array); break;
+            case INSERTION: insertionSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -311,6 +318,41 @@ public final class Sorting {
                 array[j] = key;
                 swaps++;
             }
+        }
+    }
+
+    /** Insertion sort, ascending. Stable, in place, O(n) best / O(n^2) worst. */
+    public static <T extends Comparable<T>> void insertionSort(T[] array) {
+        insertionSort(array, true);
+    }
+
+    /** Insertion sort, descending. Stable, in place, O(n) best / O(n^2) worst. */
+    public static <T extends Comparable<T>> void insertionSortDescending(T[] array) {
+        insertionSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void insertionSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Grow a sorted prefix: take each element in turn and shift
+        // the larger prefix elements one slot right until its place
+        // is found. Equal elements are never shifted past, so the
+        // sort is stable; a shift counts as a move, the same
+        // convention as shell sort.
+        for (int i = 1; i < array.length; i++) {
+            T key = array[i];
+            int j = i - 1;
+            while (j >= 0) {
+                comparisons++;
+                if (inOrder(array[j], key, ascending)) break;
+                array[j + 1] = array[j];
+                swaps++;
+                j--;
+            }
+            array[j + 1] = key;
+            swaps++;
         }
     }
 

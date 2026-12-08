@@ -50,3 +50,4 @@ Each item = one complete, tested structure or feature.
 - [x] BinarySearchTree.floor() + ceiling() and AvlTree.floor() + ceiling() (nearest key on either side of a missing value, null when nothing is on that side, O(h) / O(log n); demo + tests) — polish, added after the roadmap was complete
 - [x] Radix Sort in the Sorting utilities (LSD base-256 on int[], stable, full signed range incl. negatives, ascending / descending, no comparisons; demo + tests) — polish, added after the roadmap was complete
 - [x] Counting Sort in the Sorting utilities (stable, O(n + k) on int[], ascending / descending, no comparisons, value ranges over 10,000,000 rejected; demo + tests) — polish, added after the roadmap was complete
+- [x] Insertion Sort in the Sorting utilities (stable, in place, O(n) on sorted input / O(n^2) worst, ascending / descending, Algorithm.INSERTION dispatch + benchmark, demo + tests) — polish, added after the roadmap was complete
