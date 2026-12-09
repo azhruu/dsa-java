@@ -4,14 +4,14 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Sorting utilities: merge sort, quick sort, heap sort, shell sort
- * and insertion sort
+ * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
+ * insertion sort and selection sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the five, with a
+ * Quick sort is in place and usually the fastest of the six, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -24,6 +24,10 @@ import java.util.Random;
  * stable, in place, O(n) on already-sorted input and O(n^2) in
  * general, which makes it the right tool for small or nearly sorted
  * arrays (and the finish quick sort uses on small partitions).
+ * Selection sort repeatedly scans the unsorted tail for its smallest
+ * element and swaps it into place: in place with at most n - 1 swaps,
+ * but it always makes n(n - 1)/2 comparisons -- even on sorted input
+ * -- and the long-range swap makes it unstable.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -51,7 +55,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -90,8 +94,8 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE and INSERTION are stable; QUICK, HEAP and
-     * SHELL are not.
+     * in place. MERGE and INSERTION are stable; QUICK, HEAP, SHELL
+     * and SELECTION are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -101,6 +105,7 @@ public final class Sorting {
             case HEAP: heapSort(array); break;
             case SHELL: shellSort(array); break;
             case INSERTION: insertionSort(array); break;
+            case SELECTION: selectionSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -353,6 +358,37 @@ public final class Sorting {
             }
             array[j + 1] = key;
             swaps++;
+        }
+    }
+
+    /** Selection sort, ascending. In place, not stable, O(n^2) comparisons, at most n - 1 swaps. */
+    public static <T extends Comparable<T>> void selectionSort(T[] array) {
+        selectionSort(array, true);
+    }
+
+    /** Selection sort, descending. In place, not stable, O(n^2) comparisons, at most n - 1 swaps. */
+    public static <T extends Comparable<T>> void selectionSortDescending(T[] array) {
+        selectionSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void selectionSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Grow a sorted prefix: scan the unsorted tail for its extreme
+        // element and swap it into the next prefix slot. The scan never
+        // short-circuits, so comparisons are always n(n - 1)/2 -- even
+        // on sorted input -- but there is at most one swap per pass,
+        // the fewest writes of any sort here. The long-range swap can
+        // jump an element over an equal one, so it is not stable.
+        for (int i = 0; i < array.length - 1; i++) {
+            int extreme = i;
+            for (int j = i + 1; j < array.length; j++) {
+                comparisons++;
+                if (before(array[j], array[extreme], ascending)) extreme = j;
+            }
+            swap(array, i, extreme);
         }
     }
 

@@ -568,6 +568,29 @@ public final class Tests {
                 Sorting.lastComparisons());
         Sorting.Timing insertionTiming = Sorting.benchmark(Sorting.Algorithm.INSERTION, unsorted.clone());
         check("benchmark reports INSERTION", insertionTiming.algorithm == Sorting.Algorithm.INSERTION);
+        a = unsorted.clone();
+        Sorting.selectionSort(a);
+        eq("selectionSort", sorted, Arrays.asList(a));
+        eq("selectionSort always n(n-1)/2 comparisons", 15L, Sorting.lastComparisons());
+        check("selectionSort at most n - 1 swaps", Sorting.lastSwaps() <= 5);
+        a = unsorted.clone();
+        Sorting.selectionSortDescending(a);
+        eq("selectionSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.SELECTION);
+        eq("sort(SELECTION)", sorted, Arrays.asList(a));
+        Integer[] selectionEmpty = {};
+        Sorting.selectionSort(selectionEmpty);
+        eq("selectionSort empty array", Arrays.asList(), Arrays.asList(selectionEmpty));
+        Integer[] selectionSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.selectionSort(selectionSortedInput);
+        eq("selectionSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(selectionSortedInput));
+        eq("selectionSort sorted input still scans: n(n-1)/2 comparisons", 15L,
+                Sorting.lastComparisons());
+        eq("selectionSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Sorting.Timing selectionTiming = Sorting.benchmark(Sorting.Algorithm.SELECTION, unsorted.clone());
+        check("benchmark reports SELECTION", selectionTiming.algorithm == Sorting.Algorithm.SELECTION);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));
