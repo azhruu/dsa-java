@@ -591,6 +591,35 @@ public final class Tests {
         eq("selectionSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
         Sorting.Timing selectionTiming = Sorting.benchmark(Sorting.Algorithm.SELECTION, unsorted.clone());
         check("benchmark reports SELECTION", selectionTiming.algorithm == Sorting.Algorithm.SELECTION);
+        a = unsorted.clone();
+        Sorting.bubbleSort(a);
+        eq("bubbleSort", sorted, Arrays.asList(a));
+        check("bubbleSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("bubbleSort counted swaps", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.bubbleSortDescending(a);
+        eq("bubbleSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.BUBBLE);
+        eq("sort(BUBBLE)", sorted, Arrays.asList(a));
+        Integer[] bubbleEmpty = {};
+        Sorting.bubbleSort(bubbleEmpty);
+        eq("bubbleSort empty array", Arrays.asList(), Arrays.asList(bubbleEmpty));
+        Integer[] bubbleSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.bubbleSort(bubbleSortedInput);
+        eq("bubbleSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(bubbleSortedInput));
+        eq("bubbleSort sorted input exits early: n - 1 comparisons", 5L,
+                Sorting.lastComparisons());
+        eq("bubbleSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] bubbleReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.bubbleSort(bubbleReversed);
+        eq("bubbleSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(bubbleReversed));
+        eq("bubbleSort reversed is n(n-1)/2 comparisons", 15L, Sorting.lastComparisons());
+        eq("bubbleSort reversed is n(n-1)/2 swaps", 15L, Sorting.lastSwaps());
+        Sorting.Timing bubbleTiming = Sorting.benchmark(Sorting.Algorithm.BUBBLE, unsorted.clone());
+        check("benchmark reports BUBBLE", bubbleTiming.algorithm == Sorting.Algorithm.BUBBLE);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

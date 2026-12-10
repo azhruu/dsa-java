@@ -52,3 +52,4 @@ Each item = one complete, tested structure or feature.
 - [x] Counting Sort in the Sorting utilities (stable, O(n + k) on int[], ascending / descending, no comparisons, value ranges over 10,000,000 rejected; demo + tests) — polish, added after the roadmap was complete
 - [x] Insertion Sort in the Sorting utilities (stable, in place, O(n) on sorted input / O(n^2) worst, ascending / descending, Algorithm.INSERTION dispatch + benchmark, demo + tests) — polish, added after the roadmap was complete
 - [x] Selection Sort in the Sorting utilities (in place, not stable, always n(n-1)/2 comparisons, at most n - 1 swaps, ascending / descending, Algorithm.SELECTION dispatch + benchmark, demo + tests) — polish, added after the roadmap was complete
+- [x] Bubble Sort in the Sorting utilities (stable, in place, early exit so sorted input is O(n), ascending / descending, Algorithm.BUBBLE dispatch + benchmark, demo + tests) — polish, added after the roadmap was complete

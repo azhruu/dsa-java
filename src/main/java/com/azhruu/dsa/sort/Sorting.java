@@ -5,13 +5,13 @@ import java.util.Random;
 
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
- * insertion sort and selection sort
+ * insertion sort, selection sort and bubble sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the six, with a
+ * Quick sort is in place and usually the fastest of the seven, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -27,7 +27,12 @@ import java.util.Random;
  * Selection sort repeatedly scans the unsorted tail for its smallest
  * element and swaps it into place: in place with at most n - 1 swaps,
  * but it always makes n(n - 1)/2 comparisons -- even on sorted input
- * -- and the long-range swap makes it unstable.
+ * -- and the long-range swap makes it unstable. Bubble sort swaps
+ * neighbouring out-of-order pairs pass after pass, so the largest
+ * remaining element bubbles to the end of each pass: stable and
+ * in place, O(n) on already-sorted input thanks to the early exit
+ * (a pass with no swap), but O(n^2) comparisons and swaps in
+ * general -- the simplest sort here, and the slowest.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -55,7 +60,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -94,8 +99,8 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE and INSERTION are stable; QUICK, HEAP, SHELL
-     * and SELECTION are not.
+     * in place. MERGE, INSERTION and BUBBLE are stable; QUICK, HEAP,
+     * SHELL and SELECTION are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -106,6 +111,7 @@ public final class Sorting {
             case SHELL: shellSort(array); break;
             case INSERTION: insertionSort(array); break;
             case SELECTION: selectionSort(array); break;
+            case BUBBLE: bubbleSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -389,6 +395,40 @@ public final class Sorting {
                 if (before(array[j], array[extreme], ascending)) extreme = j;
             }
             swap(array, i, extreme);
+        }
+    }
+
+    /** Bubble sort, ascending. Stable, in place, O(n) best (early exit) / O(n^2) worst. */
+    public static <T extends Comparable<T>> void bubbleSort(T[] array) {
+        bubbleSort(array, true);
+    }
+
+    /** Bubble sort, descending. Stable, in place, O(n) best (early exit) / O(n^2) worst. */
+    public static <T extends Comparable<T>> void bubbleSortDescending(T[] array) {
+        bubbleSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void bubbleSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Each pass swaps neighbouring out-of-order pairs, so the
+        // extreme remaining element bubbles to the end of the pass
+        // and the unsorted prefix shrinks by one. Equal neighbours
+        // are never swapped, so the sort is stable; a pass with no
+        // swap means the prefix is already sorted, so stop early --
+        // that is what makes sorted input O(n) with n - 1 comparisons.
+        for (int end = array.length - 1; end > 0; end--) {
+            boolean swapped = false;
+            for (int i = 0; i < end; i++) {
+                comparisons++;
+                if (!inOrder(array[i], array[i + 1], ascending)) {
+                    swap(array, i, i + 1);
+                    swapped = true;
+                }
+            }
+            if (!swapped) break;
         }
     }
 
