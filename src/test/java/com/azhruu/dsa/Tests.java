@@ -620,6 +620,40 @@ public final class Tests {
         eq("bubbleSort reversed is n(n-1)/2 swaps", 15L, Sorting.lastSwaps());
         Sorting.Timing bubbleTiming = Sorting.benchmark(Sorting.Algorithm.BUBBLE, unsorted.clone());
         check("benchmark reports BUBBLE", bubbleTiming.algorithm == Sorting.Algorithm.BUBBLE);
+        a = unsorted.clone();
+        Sorting.combSort(a);
+        eq("combSort", sorted, Arrays.asList(a));
+        check("combSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("combSort counted swaps", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.combSortDescending(a);
+        eq("combSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.COMB);
+        eq("sort(COMB)", sorted, Arrays.asList(a));
+        Integer[] combEmpty = {};
+        Sorting.combSort(combEmpty);
+        eq("combSort empty array", Arrays.asList(), Arrays.asList(combEmpty));
+        Integer[] combSingle = {7};
+        Sorting.combSort(combSingle);
+        eq("combSort single element", Arrays.asList(7), Arrays.asList(combSingle));
+        Integer[] combSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.combSort(combSortedInput);
+        eq("combSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(combSortedInput));
+        // Gaps 4, 3, 2, 1: the gap still shrinks through every pass
+        // even when nothing swaps, so sorted input is not O(n).
+        eq("combSort sorted input still shrinks the gap: 2+3+4+5 comparisons", 14L,
+                Sorting.lastComparisons());
+        eq("combSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] combReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.combSort(combReversed);
+        eq("combSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(combReversed));
+        check("combSort reversed beats bubble sort's 15 swaps",
+                Sorting.lastSwaps() < 15);
+        Sorting.Timing combTiming = Sorting.benchmark(Sorting.Algorithm.COMB, unsorted.clone());
+        check("benchmark reports COMB", combTiming.algorithm == Sorting.Algorithm.COMB);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

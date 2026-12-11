@@ -5,13 +5,13 @@ import java.util.Random;
 
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
- * insertion sort, selection sort and bubble sort
+ * insertion sort, selection sort, bubble sort and comb sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the seven, with a
+ * Quick sort is in place and usually the fastest of the eight, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -32,7 +32,17 @@ import java.util.Random;
  * remaining element bubbles to the end of each pass: stable and
  * in place, O(n) on already-sorted input thanks to the early exit
  * (a pass with no swap), but O(n^2) comparisons and swaps in
- * general -- the simplest sort here, and the slowest.
+ * general -- the simplest sort here, and the slowest. Comb sort is
+ * bubble sort with a wide comb: it compares elements a whole gap
+ * apart first (the gap shrinks by a factor of 1.3 each pass), so
+ * small values near the right end -- bubble sort's "turtles" --
+ * jump home in a few swaps instead of crawling one step per pass.
+ * Once the gap reaches 1 it is plain bubble sort, and a clean
+ * gap-1 pass proves the array sorted. In place, not stable (the
+ * long-range swaps can jump an element over an equal one), and
+ * still O(n^2) in the worst case, but with far fewer comparisons
+ * than bubble sort in practice; even sorted input costs
+ * O(n log n), because the gap still shrinks through every pass.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -60,7 +70,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -100,7 +110,7 @@ public final class Sorting {
     /**
      * Sort the array in ascending order with the given algorithm,
      * in place. MERGE, INSERTION and BUBBLE are stable; QUICK, HEAP,
-     * SHELL and SELECTION are not.
+     * SHELL, SELECTION and COMB are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -112,6 +122,7 @@ public final class Sorting {
             case INSERTION: insertionSort(array); break;
             case SELECTION: selectionSort(array); break;
             case BUBBLE: bubbleSort(array); break;
+            case COMB: combSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -429,6 +440,45 @@ public final class Sorting {
                 }
             }
             if (!swapped) break;
+        }
+    }
+
+    /** Comb sort, ascending. In place, not stable, O(n log n) best / O(n^2) worst; gap shrinks by 1.3. */
+    public static <T extends Comparable<T>> void combSort(T[] array) {
+        combSort(array, true);
+    }
+
+    /** Comb sort, descending. In place, not stable, O(n log n) best / O(n^2) worst; gap shrinks by 1.3. */
+    public static <T extends Comparable<T>> void combSortDescending(T[] array) {
+        combSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void combSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Bubble sort with a shrinking gap: compare elements a whole
+        // gap apart first, so small values near the right end jump
+        // home in a few swaps instead of crawling one step per pass
+        // (bubble sort's "turtles"). The gap shrinks by 1.3 each
+        // pass -- the factor found to work best in practice -- and
+        // once it reaches 1 this is plain bubble sort, where a pass
+        // with no swap proves the array sorted. The long-range
+        // swaps can jump an element over an equal one, so unlike
+        // bubble sort this is not stable.
+        int gap = array.length;
+        boolean sorted = false;
+        while (gap > 1 || !sorted) {
+            gap = Math.max(1, (int) (gap / 1.3));
+            sorted = true;
+            for (int i = 0; i + gap < array.length; i++) {
+                comparisons++;
+                if (!inOrder(array[i], array[i + gap], ascending)) {
+                    swap(array, i, i + gap);
+                    sorted = false;
+                }
+            }
         }
     }
 
