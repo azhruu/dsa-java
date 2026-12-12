@@ -5,13 +5,14 @@ import java.util.Random;
 
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
- * insertion sort, selection sort, bubble sort and comb sort
+ * insertion sort, selection sort, bubble sort, comb sort and
+ * pancake sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the eight, with a
+ * Quick sort is in place and usually the fastest of the nine, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -43,6 +44,13 @@ import java.util.Random;
  * still O(n^2) in the worst case, but with far fewer comparisons
  * than bubble sort in practice; even sorted input costs
  * O(n log n), because the gap still shrinks through every pass.
+ * Pancake sort allows itself only one move -- flipping a prefix of
+ * the array (reversing it), like sliding a spatula under a stack of
+ * pancakes. Each round scans the unsorted prefix for the element
+ * that belongs at its end, flips it to the front, then flips the
+ * whole prefix so it lands in place: at most two flips per element,
+ * O(n^2) comparisons in every case (the scan never shortens), in
+ * place and not stable.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -70,7 +78,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -110,7 +118,7 @@ public final class Sorting {
     /**
      * Sort the array in ascending order with the given algorithm,
      * in place. MERGE, INSERTION and BUBBLE are stable; QUICK, HEAP,
-     * SHELL, SELECTION and COMB are not.
+     * SHELL, SELECTION, COMB and PANCAKE are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -123,6 +131,7 @@ public final class Sorting {
             case SELECTION: selectionSort(array); break;
             case BUBBLE: bubbleSort(array); break;
             case COMB: combSort(array); break;
+            case PANCAKE: pancakeSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -480,6 +489,52 @@ public final class Sorting {
                 }
             }
         }
+    }
+
+    /** Pancake sort, ascending. In place, not stable, O(n^2) comparisons; sorts by prefix flips only. */
+    public static <T extends Comparable<T>> void pancakeSort(T[] array) {
+        pancakeSort(array, true);
+    }
+
+    /** Pancake sort, descending. In place, not stable, O(n^2) comparisons; sorts by prefix flips only. */
+    public static <T extends Comparable<T>> void pancakeSortDescending(T[] array) {
+        pancakeSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void pancakeSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Only one move is allowed: flip a prefix of the array
+        // (reverse it), like sliding a spatula under a stack of
+        // pancakes. Each round scans the unsorted prefix for the
+        // element that belongs at its end -- the largest when
+        // ascending, the smallest when descending -- flips it to
+        // the front, then flips the whole prefix so it lands in
+        // its final slot. At most two flips per element placed,
+        // but the scan makes n(n - 1)/2 comparisons in every case,
+        // sorted input included (it just needs no flips). The
+        // reversals can jump an element over an equal one, so
+        // this is not stable. Swap counts are the pairwise swaps
+        // inside each flip.
+        for (int size = array.length; size > 1; size--) {
+            int extreme = 0;
+            for (int j = 1; j < size; j++) {
+                comparisons++;
+                int cmp = array[j].compareTo(array[extreme]);
+                if (ascending ? cmp > 0 : cmp < 0) extreme = j;
+            }
+            if (extreme != size - 1) {
+                if (extreme != 0) flip(array, extreme);
+                flip(array, size - 1);
+            }
+        }
+    }
+
+    /** Reverse array[0..end] in place -- one pancake flip. */
+    private static <T> void flip(T[] array, int end) {
+        for (int i = 0, j = end; i < j; i++, j--) swap(array, i, j);
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */

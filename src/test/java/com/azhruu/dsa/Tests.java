@@ -654,6 +654,40 @@ public final class Tests {
                 Sorting.lastSwaps() < 15);
         Sorting.Timing combTiming = Sorting.benchmark(Sorting.Algorithm.COMB, unsorted.clone());
         check("benchmark reports COMB", combTiming.algorithm == Sorting.Algorithm.COMB);
+        a = unsorted.clone();
+        Sorting.pancakeSort(a);
+        eq("pancakeSort", sorted, Arrays.asList(a));
+        check("pancakeSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("pancakeSort counted swaps", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.pancakeSortDescending(a);
+        eq("pancakeSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.PANCAKE);
+        eq("sort(PANCAKE)", sorted, Arrays.asList(a));
+        Integer[] pancakeEmpty = {};
+        Sorting.pancakeSort(pancakeEmpty);
+        eq("pancakeSort empty array", Arrays.asList(), Arrays.asList(pancakeEmpty));
+        Integer[] pancakeSingle = {7};
+        Sorting.pancakeSort(pancakeSingle);
+        eq("pancakeSort single element", Arrays.asList(7), Arrays.asList(pancakeSingle));
+        Integer[] pancakeSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.pancakeSort(pancakeSortedInput);
+        eq("pancakeSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(pancakeSortedInput));
+        // The maximum scan never shortens, so even sorted input
+        // costs n(n - 1)/2 comparisons -- it just needs no flips.
+        eq("pancakeSort sorted input still scans: n(n-1)/2 comparisons", 15L,
+                Sorting.lastComparisons());
+        eq("pancakeSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] pancakeReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.pancakeSort(pancakeReversed);
+        eq("pancakeSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(pancakeReversed));
+        // One flip of the whole array sorts it: 3 pairwise swaps.
+        eq("pancakeSort reversed is a single flip: 3 swaps", 3L, Sorting.lastSwaps());
+        Sorting.Timing pancakeTiming = Sorting.benchmark(Sorting.Algorithm.PANCAKE, unsorted.clone());
+        check("benchmark reports PANCAKE", pancakeTiming.algorithm == Sorting.Algorithm.PANCAKE);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));
