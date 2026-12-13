@@ -688,6 +688,41 @@ public final class Tests {
         eq("pancakeSort reversed is a single flip: 3 swaps", 3L, Sorting.lastSwaps());
         Sorting.Timing pancakeTiming = Sorting.benchmark(Sorting.Algorithm.PANCAKE, unsorted.clone());
         check("benchmark reports PANCAKE", pancakeTiming.algorithm == Sorting.Algorithm.PANCAKE);
+        a = unsorted.clone();
+        Sorting.gnomeSort(a);
+        eq("gnomeSort", sorted, Arrays.asList(a));
+        check("gnomeSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("gnomeSort counted swaps", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.gnomeSortDescending(a);
+        eq("gnomeSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.GNOME);
+        eq("sort(GNOME)", sorted, Arrays.asList(a));
+        Integer[] gnomeEmpty = {};
+        Sorting.gnomeSort(gnomeEmpty);
+        eq("gnomeSort empty array", Arrays.asList(), Arrays.asList(gnomeEmpty));
+        Integer[] gnomeSingle = {7};
+        Sorting.gnomeSort(gnomeSingle);
+        eq("gnomeSort single element", Arrays.asList(7), Arrays.asList(gnomeSingle));
+        Integer[] gnomeSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.gnomeSort(gnomeSortedInput);
+        eq("gnomeSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(gnomeSortedInput));
+        // Sorted input is one forward walk: n - 1 comparisons.
+        eq("gnomeSort sorted input walks once: n-1 comparisons", 5L,
+                Sorting.lastComparisons());
+        eq("gnomeSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] gnomeReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.gnomeSort(gnomeReversed);
+        eq("gnomeSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(gnomeReversed));
+        // Every pair is inverted, so every swap is forced:
+        // n(n - 1)/2 of them.
+        eq("gnomeSort reversed swaps every inverted pair: 15 swaps", 15L,
+                Sorting.lastSwaps());
+        Sorting.Timing gnomeTiming = Sorting.benchmark(Sorting.Algorithm.GNOME, unsorted.clone());
+        check("benchmark reports GNOME", gnomeTiming.algorithm == Sorting.Algorithm.GNOME);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

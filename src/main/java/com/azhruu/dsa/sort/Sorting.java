@@ -5,14 +5,14 @@ import java.util.Random;
 
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
- * insertion sort, selection sort, bubble sort, comb sort and
- * pancake sort
+ * insertion sort, selection sort, bubble sort, comb sort,
+ * pancake sort and gnome sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the nine, with a
+ * Quick sort is in place and usually the fastest of the ten, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -50,7 +50,14 @@ import java.util.Random;
  * that belongs at its end, flips it to the front, then flips the
  * whole prefix so it lands in place: at most two flips per element,
  * O(n^2) comparisons in every case (the scan never shortens), in
- * place and not stable.
+ * place and not stable. Gnome sort walks one index along the
+ * array like a garden gnome sorting flower pots: if the pot in
+ * hand belongs after the previous one, step forward; otherwise
+ * swap the pair and step back to check the new neighbour. Equal
+ * neighbours are never swapped, so it is stable and in place,
+ * O(n) on already-sorted input (one forward walk) and O(n^2)
+ * in general -- insertion sort's result, reached by swapping
+ * instead of shifting.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -78,7 +85,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -117,8 +124,8 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION and BUBBLE are stable; QUICK, HEAP,
-     * SHELL, SELECTION, COMB and PANCAKE are not.
+     * in place. MERGE, INSERTION, BUBBLE and GNOME are stable;
+     * QUICK, HEAP, SHELL, SELECTION, COMB and PANCAKE are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -132,6 +139,7 @@ public final class Sorting {
             case BUBBLE: bubbleSort(array); break;
             case COMB: combSort(array); break;
             case PANCAKE: pancakeSort(array); break;
+            case GNOME: gnomeSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -535,6 +543,42 @@ public final class Sorting {
     /** Reverse array[0..end] in place -- one pancake flip. */
     private static <T> void flip(T[] array, int end) {
         for (int i = 0, j = end; i < j; i++, j--) swap(array, i, j);
+    }
+
+    /** Gnome sort, ascending. Stable, in place, O(n) best / O(n^2) worst; one walking index. */
+    public static <T extends Comparable<T>> void gnomeSort(T[] array) {
+        gnomeSort(array, true);
+    }
+
+    /** Gnome sort, descending. Stable, in place, O(n) best / O(n^2) worst; one walking index. */
+    public static <T extends Comparable<T>> void gnomeSortDescending(T[] array) {
+        gnomeSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void gnomeSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // One index walks the array: if the element here belongs
+        // after its predecessor, step forward; otherwise swap the
+        // pair and step back, because the element just moved left
+        // may still belong further left. Equal neighbours count
+        // as in order and are never swapped, so the sort is
+        // stable. Sorted input is a single forward walk of n - 1
+        // comparisons; reversed input swaps at almost every step,
+        // n(n - 1)/2 swaps in all -- the same work insertion sort
+        // does by shifting, done here by swapping.
+        int i = 1;
+        while (i < array.length) {
+            comparisons++;
+            if (inOrder(array[i - 1], array[i], ascending)) {
+                i++;
+            } else {
+                swap(array, i - 1, i);
+                if (i > 1) i--;
+            }
+        }
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
