@@ -6,13 +6,13 @@ import java.util.Random;
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
- * pancake sort and gnome sort
+ * pancake sort, gnome sort and odd-even sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the ten, with a
+ * Quick sort is in place and usually the fastest of the eleven, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -57,7 +57,15 @@ import java.util.Random;
  * neighbours are never swapped, so it is stable and in place,
  * O(n) on already-sorted input (one forward walk) and O(n^2)
  * in general -- insertion sort's result, reached by swapping
- * instead of shifting.
+ * instead of shifting. Odd-even sort alternates two phases over
+ * disjoint neighbouring pairs -- pairs starting at even indices,
+ * then pairs starting at odd indices -- swapping any pair that is
+ * out of order, until a full round of both phases makes no swap.
+ * Because the pairs in a phase never overlap, they could all be
+ * compared at once, which makes this the parallel-friendly member
+ * of the family. Equal neighbours are never swapped, so it is
+ * stable and in place, O(n) on already-sorted input (one clean
+ * round) and O(n^2) in general.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -85,7 +93,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -124,7 +132,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE and GNOME are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME and ODD_EVEN are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB and PANCAKE are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -140,6 +148,7 @@ public final class Sorting {
             case COMB: combSort(array); break;
             case PANCAKE: pancakeSort(array); break;
             case GNOME: gnomeSort(array); break;
+            case ODD_EVEN: oddEvenSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -577,6 +586,44 @@ public final class Sorting {
             } else {
                 swap(array, i - 1, i);
                 if (i > 1) i--;
+            }
+        }
+    }
+
+    /** Odd-even sort, ascending. Stable, in place, O(n) best / O(n^2) worst; alternating disjoint pairs. */
+    public static <T extends Comparable<T>> void oddEvenSort(T[] array) {
+        oddEvenSort(array, true);
+    }
+
+    /** Odd-even sort, descending. Stable, in place, O(n) best / O(n^2) worst; alternating disjoint pairs. */
+    public static <T extends Comparable<T>> void oddEvenSortDescending(T[] array) {
+        oddEvenSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void oddEvenSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Alternate phases over disjoint neighbouring pairs: first
+        // (0,1), (2,3), ... then (1,2), (3,4), ... No pair in a
+        // phase shares an element with another, so a phase could run
+        // fully in parallel. A round of both phases with no swap
+        // proves every neighbouring pair is in order. Equal
+        // neighbours count as in order and are never swapped, so
+        // the sort is stable; sorted input costs one clean round
+        // of n - 1 comparisons.
+        boolean swapped = true;
+        while (swapped) {
+            swapped = false;
+            for (int start = 0; start <= 1; start++) {
+                for (int i = start; i + 1 < array.length; i += 2) {
+                    comparisons++;
+                    if (!inOrder(array[i], array[i + 1], ascending)) {
+                        swap(array, i, i + 1);
+                        swapped = true;
+                    }
+                }
             }
         }
     }

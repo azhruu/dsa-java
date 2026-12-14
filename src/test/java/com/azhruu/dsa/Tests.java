@@ -723,6 +723,41 @@ public final class Tests {
                 Sorting.lastSwaps());
         Sorting.Timing gnomeTiming = Sorting.benchmark(Sorting.Algorithm.GNOME, unsorted.clone());
         check("benchmark reports GNOME", gnomeTiming.algorithm == Sorting.Algorithm.GNOME);
+        a = unsorted.clone();
+        Sorting.oddEvenSort(a);
+        eq("oddEvenSort", sorted, Arrays.asList(a));
+        check("oddEvenSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("oddEvenSort counted swaps", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.oddEvenSortDescending(a);
+        eq("oddEvenSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.ODD_EVEN);
+        eq("sort(ODD_EVEN)", sorted, Arrays.asList(a));
+        Integer[] oddEvenEmpty = {};
+        Sorting.oddEvenSort(oddEvenEmpty);
+        eq("oddEvenSort empty array", Arrays.asList(), Arrays.asList(oddEvenEmpty));
+        Integer[] oddEvenSingle = {7};
+        Sorting.oddEvenSort(oddEvenSingle);
+        eq("oddEvenSort single element", Arrays.asList(7), Arrays.asList(oddEvenSingle));
+        Integer[] oddEvenSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.oddEvenSort(oddEvenSortedInput);
+        eq("oddEvenSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(oddEvenSortedInput));
+        // Sorted input is one clean round of both phases: n - 1 comparisons.
+        eq("oddEvenSort sorted input is one clean round: n-1 comparisons", 5L,
+                Sorting.lastComparisons());
+        eq("oddEvenSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] oddEvenReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.oddEvenSort(oddEvenReversed);
+        eq("oddEvenSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(oddEvenReversed));
+        // Every adjacent swap removes exactly one inversion, and a
+        // reversed array has n(n - 1)/2 of them.
+        eq("oddEvenSort reversed swaps every inverted pair: 15 swaps", 15L,
+                Sorting.lastSwaps());
+        Sorting.Timing oddEvenTiming = Sorting.benchmark(Sorting.Algorithm.ODD_EVEN, unsorted.clone());
+        check("benchmark reports ODD_EVEN", oddEvenTiming.algorithm == Sorting.Algorithm.ODD_EVEN);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));
