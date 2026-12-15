@@ -318,6 +318,10 @@ public class Demo {
         System.out.println("oddEvenSort{42,7,19,3,88,15,64,27}: " + java.util.Arrays.toString(oddEvenSorted)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", swaps=" + Sorting.lastSwaps() + ")");
+        Integer[] cycleSorted = Sorting.sortedCopy(data, Sorting.Algorithm.CYCLE);
+        System.out.println("cycleSort{42,7,19,3,88,15,64,27}:   " + java.util.Arrays.toString(cycleSorted)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", writes=" + Sorting.lastSwaps() + ")");
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         System.out.println("radixSort{170,45,75,90,802,24,2,66,-5,-100}: " + java.util.Arrays.toString(radixData)
@@ -328,7 +332,7 @@ public class Demo {
         System.out.println("countingSort{4,2,2,8,3,3,1,-2,0}: " + java.util.Arrays.toString(countingData)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
-        // All ten agree, and the default sort() is merge sort.
+        // All twelve agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);
         System.out.println("default sort == merge sort: "

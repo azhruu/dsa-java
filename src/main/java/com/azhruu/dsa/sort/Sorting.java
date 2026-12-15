@@ -6,13 +6,13 @@ import java.util.Random;
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
- * pancake sort, gnome sort and odd-even sort
+ * pancake sort, gnome sort, odd-even sort and cycle sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the eleven, with a
+ * Quick sort is in place and usually the fastest of the twelve, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -65,7 +65,14 @@ import java.util.Random;
  * compared at once, which makes this the parallel-friendly member
  * of the family. Equal neighbours are never swapped, so it is
  * stable and in place, O(n) on already-sorted input (one clean
- * round) and O(n^2) in general.
+ * round) and O(n^2) in general. Cycle sort writes each element
+ * straight to its final position, following the cycle of displaced
+ * elements until it closes: no element is ever written twice, so
+ * it makes the fewest writes of any sort here -- the one to reach
+ * for when writes are expensive (flash memory, say). The price is
+ * O(n^2) comparisons in every case, because finding each final
+ * position means counting how many elements belong before it, and
+ * it is not stable.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -93,7 +100,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -133,7 +140,7 @@ public final class Sorting {
     /**
      * Sort the array in ascending order with the given algorithm,
      * in place. MERGE, INSERTION, BUBBLE, GNOME and ODD_EVEN are stable;
-     * QUICK, HEAP, SHELL, SELECTION, COMB and PANCAKE are not.
+     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE and CYCLE are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -149,6 +156,7 @@ public final class Sorting {
             case PANCAKE: pancakeSort(array); break;
             case GNOME: gnomeSort(array); break;
             case ODD_EVEN: oddEvenSort(array); break;
+            case CYCLE: cycleSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -626,6 +634,60 @@ public final class Sorting {
                 }
             }
         }
+    }
+
+    /** Cycle sort, ascending. Not stable, in place, O(n^2) comparisons, fewest possible writes. */
+    public static <T extends Comparable<T>> void cycleSort(T[] array) {
+        cycleSort(array, true);
+    }
+
+    /** Cycle sort, descending. Not stable, in place, O(n^2) comparisons, fewest possible writes. */
+    public static <T extends Comparable<T>> void cycleSortDescending(T[] array) {
+        cycleSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void cycleSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // For each starting position, count how many later elements
+        // belong before the element sitting there: that count is its
+        // final position. Write it straight there, pick up the
+        // element it displaced, and repeat until the cycle closes
+        // back at the start. Every element is written at most once
+        // -- already-placed elements are never touched again -- so
+        // the write count (reported through lastSwaps) is the
+        // minimum any in-place sort can manage, at the cost of
+        // O(n^2) comparisons to keep finding final positions.
+        // Duplicates are skipped over when placing, so equal
+        // elements fill consecutive slots instead of looping.
+        for (int start = 0; start < array.length - 1; start++) {
+            T item = array[start];
+            int pos = cyclePosition(array, start, item, ascending);
+            if (pos == start) continue;
+            while (true) {
+                while (item.compareTo(array[pos]) == 0) pos++;
+                T displaced = array[pos];
+                array[pos] = item;
+                swaps++;
+                item = displaced;
+                if (pos == start) break;
+                pos = cyclePosition(array, start, item, ascending);
+            }
+        }
+    }
+
+    /** Final index for item, given that positions before start are already placed. */
+    private static <T extends Comparable<T>> int cyclePosition(
+            T[] array, int start, T item, boolean ascending) {
+        int pos = start;
+        for (int i = start + 1; i < array.length; i++) {
+            comparisons++;
+            int cmp = array[i].compareTo(item);
+            if (ascending ? cmp < 0 : cmp > 0) pos++;
+        }
+        return pos;
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */

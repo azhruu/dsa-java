@@ -758,6 +758,50 @@ public final class Tests {
                 Sorting.lastSwaps());
         Sorting.Timing oddEvenTiming = Sorting.benchmark(Sorting.Algorithm.ODD_EVEN, unsorted.clone());
         check("benchmark reports ODD_EVEN", oddEvenTiming.algorithm == Sorting.Algorithm.ODD_EVEN);
+        a = unsorted.clone();
+        Sorting.cycleSort(a);
+        eq("cycleSort", sorted, Arrays.asList(a));
+        check("cycleSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("cycleSort counted writes", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.cycleSortDescending(a);
+        eq("cycleSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.CYCLE);
+        eq("sort(CYCLE)", sorted, Arrays.asList(a));
+        Integer[] cycleEmpty = {};
+        Sorting.cycleSort(cycleEmpty);
+        eq("cycleSort empty array", Arrays.asList(), Arrays.asList(cycleEmpty));
+        Integer[] cycleSingle = {7};
+        Sorting.cycleSort(cycleSingle);
+        eq("cycleSort single element", Arrays.asList(7), Arrays.asList(cycleSingle));
+        Integer[] cycleDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.cycleSort(cycleDuplicates);
+        eq("cycleSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(cycleDuplicates));
+        Integer[] cycleDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.cycleSortDescending(cycleDuplicatesDesc);
+        eq("cycleSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(cycleDuplicatesDesc));
+        Integer[] cycleSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.cycleSort(cycleSortedInput);
+        eq("cycleSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(cycleSortedInput));
+        // Every element is already home: nothing is written, but
+        // proving it still costs n(n - 1)/2 comparisons.
+        eq("cycleSort sorted input still scans: 15 comparisons", 15L,
+                Sorting.lastComparisons());
+        eq("cycleSort sorted input makes no writes", 0L, Sorting.lastSwaps());
+        Integer[] cycleReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.cycleSort(cycleReversed);
+        eq("cycleSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(cycleReversed));
+        // Each element goes straight home in one write, and in a
+        // reversed array every element is out of place: n writes.
+        eq("cycleSort reversed writes each element once: 6 writes", 6L,
+                Sorting.lastSwaps());
+        Sorting.Timing cycleTiming = Sorting.benchmark(Sorting.Algorithm.CYCLE, unsorted.clone());
+        check("benchmark reports CYCLE", cycleTiming.algorithm == Sorting.Algorithm.CYCLE);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));
