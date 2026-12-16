@@ -802,6 +802,56 @@ public final class Tests {
                 Sorting.lastSwaps());
         Sorting.Timing cycleTiming = Sorting.benchmark(Sorting.Algorithm.CYCLE, unsorted.clone());
         check("benchmark reports CYCLE", cycleTiming.algorithm == Sorting.Algorithm.CYCLE);
+        a = unsorted.clone();
+        Sorting.timSort(a);
+        eq("timSort", sorted, Arrays.asList(a));
+        check("timSort counted comparisons", Sorting.lastComparisons() > 0);
+        a = unsorted.clone();
+        Sorting.timSortDescending(a);
+        eq("timSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.TIM);
+        eq("sort(TIM)", sorted, Arrays.asList(a));
+        Integer[] timEmpty = {};
+        Sorting.timSort(timEmpty);
+        eq("timSort empty array", Arrays.asList(), Arrays.asList(timEmpty));
+        Integer[] timSingle = {7};
+        Sorting.timSort(timSingle);
+        eq("timSort single element", Arrays.asList(7), Arrays.asList(timSingle));
+        Integer[] timDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.timSort(timDuplicates);
+        eq("timSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(timDuplicates));
+        Integer[] timDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.timSortDescending(timDuplicatesDesc);
+        eq("timSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(timDuplicatesDesc));
+        // Longer than one minimum run, with natural runs inside:
+        // merging must still produce the fully sorted array.
+        Integer[] timLong = new Integer[100];
+        for (int i = 0; i < timLong.length; i++) timLong[i] = (i * 37) % 100;
+        Sorting.timSort(timLong);
+        check("timSort 100 elements with runs", Sorting.isSorted(timLong));
+        Integer[] timSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.timSort(timSortedInput);
+        eq("timSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(timSortedInput));
+        // Sorted input is one natural run: n - 1 comparisons, no writes.
+        eq("timSort sorted input is one run: 5 comparisons", 5L,
+                Sorting.lastComparisons());
+        eq("timSort sorted input makes no writes", 0L, Sorting.lastSwaps());
+        Integer[] timReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.timSort(timReversed);
+        eq("timSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(timReversed));
+        // Reversed input is one strictly descending run, reversed in
+        // place: n - 1 comparisons and floor(n / 2) swaps.
+        eq("timSort reversed is one run: 5 comparisons", 5L,
+                Sorting.lastComparisons());
+        eq("timSort reversed reverses the run: 3 swaps", 3L,
+                Sorting.lastSwaps());
+        Sorting.Timing timTiming = Sorting.benchmark(Sorting.Algorithm.TIM, unsorted.clone());
+        check("benchmark reports TIM", timTiming.algorithm == Sorting.Algorithm.TIM);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

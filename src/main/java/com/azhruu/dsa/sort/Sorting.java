@@ -1,18 +1,20 @@
 package com.azhruu.dsa.sort;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
- * pancake sort, gnome sort, odd-even sort and cycle sort
+ * pancake sort, gnome sort, odd-even sort, cycle sort and tim sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the twelve, with a
+ * Quick sort is in place and usually the fastest of the thirteen, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -72,7 +74,14 @@ import java.util.Random;
  * for when writes are expensive (flash memory, say). The price is
  * O(n^2) comparisons in every case, because finding each final
  * position means counting how many elements belong before it, and
- * it is not stable.
+ * it is not stable. Tim sort is the adaptive hybrid behind
+ * Python's and Java's object sorts: it finds natural runs that
+ * are already in order (reversing strictly out-of-order runs),
+ * extends short runs to a minimum length with insertion sort,
+ * then merges runs together. Already-sorted input is a single
+ * run, so it finishes in O(n); the worst case stays O(n log n).
+ * Stable, at the cost of O(n) extra space. This version merges
+ * runs pairwise and omits galloping.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -100,7 +109,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -139,7 +148,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE, GNOME and ODD_EVEN are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN and TIM are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE and CYCLE are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -157,6 +166,7 @@ public final class Sorting {
             case GNOME: gnomeSort(array); break;
             case ODD_EVEN: oddEvenSort(array); break;
             case CYCLE: cycleSort(array); break;
+            case TIM: timSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -306,7 +316,13 @@ public final class Sorting {
     /** Insertion sort over a[lo..hi] -- fast on the small partitions quick sort leaves behind. */
     private static <T extends Comparable<T>> void insertionSort(
             T[] a, int lo, int hi, boolean ascending) {
-        for (int i = lo + 1; i <= hi; i++) {
+        insertionSortFrom(a, lo, lo + 1, hi, ascending);
+    }
+
+    /** Insertion sort a[from..hi] into the already-sorted prefix a[lo..from). */
+    private static <T extends Comparable<T>> void insertionSortFrom(
+            T[] a, int lo, int from, int hi, boolean ascending) {
+        for (int i = from; i <= hi; i++) {
             T key = a[i];
             int j = i - 1;
             // Shift right while a[j] belongs after the key; stop as soon
@@ -688,6 +704,80 @@ public final class Sorting {
             if (ascending ? cmp < 0 : cmp > 0) pos++;
         }
         return pos;
+    }
+
+    /** Tim sort, ascending. Stable, adaptive: O(n) best / O(n log n) worst, O(n) extra space. */
+    public static <T extends Comparable<T>> void timSort(T[] array) {
+        timSort(array, true);
+    }
+
+    /** Tim sort, descending. Stable, adaptive: O(n) best / O(n log n) worst, O(n) extra space. */
+    public static <T extends Comparable<T>> void timSortDescending(T[] array) {
+        timSort(array, false);
+    }
+
+    /** Runs shorter than this are extended with insertion sort. */
+    private static final int TIM_MIN_RUN = 32;
+
+    private static <T extends Comparable<T>> void timSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        // Find natural runs: stretches already in order are kept as
+        // they are, strictly out-of-order stretches are reversed
+        // (strict, so equal elements are never reordered and the
+        // sort stays stable). Short runs are extended to TIM_MIN_RUN
+        // with insertion sort, which is fast at that size. Runs are
+        // then merged pairwise with the same stable merge as merge
+        // sort, so sorted input -- one run -- costs n - 1
+        // comparisons and no merges at all.
+        List<int[]> runs = new ArrayList<>();
+        int start = 0;
+        while (start < array.length) {
+            int end = start + 1;
+            if (end < array.length) {
+                comparisons++;
+                boolean reversed = before(array[end], array[start], ascending);
+                end++;
+                while (end < array.length) {
+                    comparisons++;
+                    boolean continues = reversed
+                            ? before(array[end], array[end - 1], ascending)
+                            : inOrder(array[end - 1], array[end], ascending);
+                    if (!continues) break;
+                    end++;
+                }
+                if (reversed) {
+                    for (int i = start, j = end - 1; i < j; i++, j--) swap(array, i, j);
+                }
+            }
+            int target = Math.min(array.length, start + TIM_MIN_RUN);
+            if (end < target) {
+                insertionSortFrom(array, start, end, target - 1, ascending);
+                end = target;
+            }
+            runs.add(new int[] {start, end});
+            start = end;
+        }
+        @SuppressWarnings("unchecked")
+        T[] aux = (T[]) new Comparable[array.length];
+        while (runs.size() > 1) {
+            List<int[]> merged = new ArrayList<>();
+            for (int r = 0; r < runs.size(); r += 2) {
+                if (r + 1 >= runs.size()) {
+                    merged.add(runs.get(r));
+                    continue;
+                }
+                int lo = runs.get(r)[0];
+                int mid = runs.get(r)[1];
+                int hi = runs.get(r + 1)[1];
+                merge(array, aux, lo, mid, hi, ascending);
+                merged.add(new int[] {lo, hi});
+            }
+            runs = merged;
+        }
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
