@@ -852,6 +852,55 @@ public final class Tests {
                 Sorting.lastSwaps());
         Sorting.Timing timTiming = Sorting.benchmark(Sorting.Algorithm.TIM, unsorted.clone());
         check("benchmark reports TIM", timTiming.algorithm == Sorting.Algorithm.TIM);
+        a = unsorted.clone();
+        Sorting.strandSort(a);
+        eq("strandSort", sorted, Arrays.asList(a));
+        check("strandSort counted comparisons", Sorting.lastComparisons() > 0);
+        a = unsorted.clone();
+        Sorting.strandSortDescending(a);
+        eq("strandSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.STRAND);
+        eq("sort(STRAND)", sorted, Arrays.asList(a));
+        Integer[] strandEmpty = {};
+        Sorting.strandSort(strandEmpty);
+        eq("strandSort empty array", Arrays.asList(), Arrays.asList(strandEmpty));
+        Integer[] strandSingle = {7};
+        Sorting.strandSort(strandSingle);
+        eq("strandSort single element", Arrays.asList(7), Arrays.asList(strandSingle));
+        Integer[] strandDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.strandSort(strandDuplicates);
+        eq("strandSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(strandDuplicates));
+        Integer[] strandDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.strandSortDescending(strandDuplicatesDesc);
+        eq("strandSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(strandDuplicatesDesc));
+        Integer[] strandLong = new Integer[100];
+        for (int i = 0; i < strandLong.length; i++) strandLong[i] = (i * 37) % 100;
+        Sorting.strandSort(strandLong);
+        check("strandSort 100 elements", Sorting.isSorted(strandLong));
+        Integer[] strandSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.strandSort(strandSortedInput);
+        eq("strandSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(strandSortedInput));
+        // Sorted input is one strand merged into an empty result:
+        // n - 1 comparisons and n writes.
+        eq("strandSort sorted input is one strand: 5 comparisons", 5L,
+                Sorting.lastComparisons());
+        eq("strandSort sorted input writes each element once: 6 writes", 6L,
+                Sorting.lastSwaps());
+        Integer[] strandReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.strandSort(strandReversed);
+        eq("strandSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(strandReversed));
+        // Reversed input: every strand is one element, so the scans
+        // cost 5+4+3+2+1 comparisons and the merges 5 more; the
+        // merged result is rewritten at sizes 1..6 (21 writes).
+        eq("strandSort reversed comparisons", 20L, Sorting.lastComparisons());
+        eq("strandSort reversed writes", 21L, Sorting.lastSwaps());
+        Sorting.Timing strandTiming = Sorting.benchmark(Sorting.Algorithm.STRAND, unsorted.clone());
+        check("benchmark reports STRAND", strandTiming.algorithm == Sorting.Algorithm.STRAND);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

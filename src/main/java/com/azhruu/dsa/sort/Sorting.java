@@ -8,13 +8,13 @@ import java.util.Random;
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
- * pancake sort, gnome sort, odd-even sort, cycle sort and tim sort
- * behind one API, plus a small benchmark helper that times each
+ * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort
+ * and strand sort behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the thirteen, with a
+ * Quick sort is in place and usually the fastest of the fourteen, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -81,7 +81,16 @@ import java.util.Random;
  * then merges runs together. Already-sorted input is a single
  * run, so it finishes in O(n); the worst case stays O(n log n).
  * Stable, at the cost of O(n) extra space. This version merges
- * runs pairwise and omits galloping.
+ * runs pairwise and omits galloping. Strand sort repeatedly pulls
+ * one in-order strand -- a subsequence that is already sorted --
+ * out of what remains and merges it into the result, like pulling
+ * one strand of sorted beads off a string at a time. Sorted input
+ * is a single strand, so it finishes in O(n); reversed input makes
+ * every strand one element long and each merge costs O(n), so the
+ * worst case is O(n^2). Stable (equal elements join the strand and
+ * ties in the merge go to the earlier strand), at the cost of O(n)
+ * extra space; {@link #lastSwaps()} counts elements written into
+ * the merged result.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -109,7 +118,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -148,7 +157,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN and TIM are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM and STRAND are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE and CYCLE are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -167,6 +176,7 @@ public final class Sorting {
             case ODD_EVEN: oddEvenSort(array); break;
             case CYCLE: cycleSort(array); break;
             case TIM: timSort(array); break;
+            case STRAND: strandSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -778,6 +788,64 @@ public final class Sorting {
             }
             runs = merged;
         }
+    }
+
+    /** Strand sort, ascending. Stable, adaptive: O(n) best / O(n^2) worst, O(n) extra space. */
+    public static <T extends Comparable<T>> void strandSort(T[] array) {
+        strandSort(array, true);
+    }
+
+    /** Strand sort, descending. Stable, adaptive: O(n) best / O(n^2) worst, O(n) extra space. */
+    public static <T extends Comparable<T>> void strandSortDescending(T[] array) {
+        strandSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void strandSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        // Each round pulls one strand out of the remaining elements:
+        // start with the first, then keep every later element that
+        // belongs after the last one taken (equal elements join, so
+        // their order is kept). The strand is already in order, so
+        // merging it into the result is a plain two-way merge, with
+        // ties going to the result -- its elements came from earlier
+        // strands, which is what keeps the sort stable. Sorted input
+        // is one strand and one merge into an empty result: n - 1
+        // comparisons. Reversed input makes every strand a single
+        // element, so there are n rounds and the worst case is O(n^2).
+        List<T> remaining = new ArrayList<>();
+        for (T element : array) remaining.add(element);
+        List<T> result = new ArrayList<>();
+        while (!remaining.isEmpty()) {
+            List<T> strand = new ArrayList<>();
+            strand.add(remaining.remove(0));
+            for (int i = 0; i < remaining.size(); ) {
+                comparisons++;
+                if (inOrder(strand.get(strand.size() - 1), remaining.get(i), ascending)) {
+                    strand.add(remaining.remove(i));
+                } else {
+                    i++;
+                }
+            }
+            List<T> merged = new ArrayList<>(result.size() + strand.size());
+            int i = 0, j = 0;
+            while (i < result.size() && j < strand.size()) {
+                comparisons++;
+                if (inOrder(result.get(i), strand.get(j), ascending)) {
+                    merged.add(result.get(i++));
+                } else {
+                    merged.add(strand.get(j++));
+                }
+                swaps++;
+            }
+            while (i < result.size()) { merged.add(result.get(i++)); swaps++; }
+            while (j < strand.size()) { merged.add(strand.get(j++)); swaps++; }
+            result = merged;
+        }
+        for (int i = 0; i < array.length; i++) array[i] = result.get(i);
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
