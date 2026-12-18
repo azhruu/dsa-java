@@ -901,6 +901,64 @@ public final class Tests {
         eq("strandSort reversed writes", 21L, Sorting.lastSwaps());
         Sorting.Timing strandTiming = Sorting.benchmark(Sorting.Algorithm.STRAND, unsorted.clone());
         check("benchmark reports STRAND", strandTiming.algorithm == Sorting.Algorithm.STRAND);
+        a = unsorted.clone();
+        Sorting.bitonicSort(a);
+        eq("bitonicSort", sorted, Arrays.asList(a));
+        check("bitonicSort counted comparisons", Sorting.lastComparisons() > 0);
+        a = unsorted.clone();
+        Sorting.bitonicSortDescending(a);
+        eq("bitonicSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.BITONIC);
+        eq("sort(BITONIC)", sorted, Arrays.asList(a));
+        Integer[] bitonicEmpty = {};
+        Sorting.bitonicSort(bitonicEmpty);
+        eq("bitonicSort empty array", Arrays.asList(), Arrays.asList(bitonicEmpty));
+        Integer[] bitonicSingle = {7};
+        Sorting.bitonicSort(bitonicSingle);
+        eq("bitonicSort single element", Arrays.asList(7), Arrays.asList(bitonicSingle));
+        Integer[] bitonicDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.bitonicSort(bitonicDuplicates);
+        eq("bitonicSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(bitonicDuplicates));
+        Integer[] bitonicDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.bitonicSortDescending(bitonicDuplicatesDesc);
+        eq("bitonicSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(bitonicDuplicatesDesc));
+        // Any length works, not just powers of two: every size up
+        // to 65, ascending and descending, against Arrays.sort.
+        boolean bitonicAllSizes = true;
+        for (int n = 0; n <= 65 && bitonicAllSizes; n++) {
+            Integer[] bitonicN = new Integer[n];
+            for (int i = 0; i < n; i++) bitonicN[i] = (i * 37 + n * 11) % 23;
+            Integer[] bitonicExpected = bitonicN.clone();
+            Arrays.sort(bitonicExpected);
+            Sorting.bitonicSort(bitonicN);
+            if (!Arrays.equals(bitonicExpected, bitonicN)) bitonicAllSizes = false;
+            Sorting.bitonicSortDescending(bitonicN);
+            for (int i = 1; i < n; i++) {
+                if (bitonicN[i - 1] < bitonicN[i]) bitonicAllSizes = false;
+            }
+        }
+        check("bitonicSort every size 0..65, both directions", bitonicAllSizes);
+        Integer[] bitonicSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.bitonicSort(bitonicSortedInput);
+        eq("bitonicSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(bitonicSortedInput));
+        // The network is fixed: sorted input still makes all 13
+        // comparisons for n = 6 (and 4 swaps building bitonic
+        // sequences), exactly as many comparisons as reversed.
+        eq("bitonicSort sorted input comparisons", 13L, Sorting.lastComparisons());
+        eq("bitonicSort sorted input swaps", 4L, Sorting.lastSwaps());
+        Integer[] bitonicReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.bitonicSort(bitonicReversed);
+        eq("bitonicSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(bitonicReversed));
+        eq("bitonicSort reversed comparisons match sorted", 13L,
+                Sorting.lastComparisons());
+        eq("bitonicSort reversed swaps", 9L, Sorting.lastSwaps());
+        Sorting.Timing bitonicTiming = Sorting.benchmark(Sorting.Algorithm.BITONIC, unsorted.clone());
+        check("benchmark reports BITONIC", bitonicTiming.algorithm == Sorting.Algorithm.BITONIC);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

@@ -8,13 +8,13 @@ import java.util.Random;
 /**
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
- * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort
- * and strand sort behind one API, plus a small benchmark helper that times each
+ * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
+ * strand sort and bitonic sort behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the fourteen, with a
+ * Quick sort is in place and usually the fastest of the fifteen, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -90,7 +90,16 @@ import java.util.Random;
  * worst case is O(n^2). Stable (equal elements join the strand and
  * ties in the merge go to the earlier strand), at the cost of O(n)
  * extra space; {@link #lastSwaps()} counts elements written into
- * the merged result.
+ * the merged result. Bitonic sort (Batcher's network) builds
+ * bitonic sequences -- one rising run followed by one falling
+ * run -- and merges each with compare-exchanges a power-of-two
+ * distance apart. The pairs compared never depend on the values,
+ * so sorted input costs exactly as many comparisons as reversed
+ * input: O(n log^2 n) in every case, more comparisons than merge
+ * sort in serial, but every stage could run in parallel, which
+ * is why it is the sort of GPUs and sorting networks. In place
+ * apart from O(log n) recursion, and not stable. This version
+ * handles any length, not just powers of two.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -118,7 +127,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -158,7 +167,7 @@ public final class Sorting {
     /**
      * Sort the array in ascending order with the given algorithm,
      * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM and STRAND are stable;
-     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE and CYCLE are not.
+     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE and BITONIC are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -177,6 +186,7 @@ public final class Sorting {
             case CYCLE: cycleSort(array); break;
             case TIM: timSort(array); break;
             case STRAND: strandSort(array); break;
+            case BITONIC: bitonicSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -846,6 +856,57 @@ public final class Sorting {
             result = merged;
         }
         for (int i = 0; i < array.length; i++) array[i] = result.get(i);
+    }
+
+    /** Bitonic sort, ascending. Not stable, O(n log^2 n) in every case, O(log n) stack. */
+    public static <T extends Comparable<T>> void bitonicSort(T[] array) {
+        bitonicSort(array, true);
+    }
+
+    /** Bitonic sort, descending. Not stable, O(n log^2 n) in every case, O(log n) stack. */
+    public static <T extends Comparable<T>> void bitonicSortDescending(T[] array) {
+        bitonicSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void bitonicSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        bitonicSort(array, 0, array.length, ascending);
+    }
+
+    private static <T extends Comparable<T>> void bitonicSort(
+            T[] array, int lo, int n, boolean ascending) {
+        if (n <= 1) return;
+        // Sort the first half against the target direction and the
+        // second half with it: together they form a bitonic
+        // sequence, which one merge then puts in order.
+        int half = n / 2;
+        bitonicSort(array, lo, half, !ascending);
+        bitonicSort(array, lo + half, n - half, ascending);
+        bitonicMerge(array, lo, n, ascending);
+    }
+
+    private static <T extends Comparable<T>> void bitonicMerge(
+            T[] array, int lo, int n, boolean ascending) {
+        if (n <= 1) return;
+        // Compare-exchange pairs a power-of-two step apart, then
+        // merge both parts. Taking the largest power of two below
+        // n (rather than n / 2) is what lets any length work, not
+        // just powers of two. The pairs are fixed in advance, so
+        // the comparison count depends only on n.
+        int step = 1;
+        while (step * 2 < n) step *= 2;
+        for (int i = lo; i < lo + n - step; i++) {
+            comparisons++;
+            if (!inOrder(array[i], array[i + step], ascending)) {
+                swap(array, i, i + step); // swap() counts it
+            }
+        }
+        bitonicMerge(array, lo, step, ascending);
+        bitonicMerge(array, lo + step, n - step, ascending);
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
