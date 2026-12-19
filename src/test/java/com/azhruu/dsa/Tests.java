@@ -959,6 +959,63 @@ public final class Tests {
         eq("bitonicSort reversed swaps", 9L, Sorting.lastSwaps());
         Sorting.Timing bitonicTiming = Sorting.benchmark(Sorting.Algorithm.BITONIC, unsorted.clone());
         check("benchmark reports BITONIC", bitonicTiming.algorithm == Sorting.Algorithm.BITONIC);
+        a = unsorted.clone();
+        Sorting.treeSort(a);
+        eq("treeSort", sorted, Arrays.asList(a));
+        check("treeSort counted comparisons", Sorting.lastComparisons() > 0);
+        eq("treeSort writes each element back once", (long) a.length, Sorting.lastSwaps());
+        a = unsorted.clone();
+        Sorting.treeSortDescending(a);
+        eq("treeSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.TREE);
+        eq("sort(TREE)", sorted, Arrays.asList(a));
+        Integer[] treeEmpty = {};
+        Sorting.treeSort(treeEmpty);
+        eq("treeSort empty array", Arrays.asList(), Arrays.asList(treeEmpty));
+        Integer[] treeSingle = {7};
+        Sorting.treeSort(treeSingle);
+        eq("treeSort single element", Arrays.asList(7), Arrays.asList(treeSingle));
+        Integer[] treeDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.treeSort(treeDuplicates);
+        eq("treeSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(treeDuplicates));
+        Integer[] treeDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.treeSortDescending(treeDuplicatesDesc);
+        eq("treeSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(treeDuplicatesDesc));
+        // Every size up to 65, both directions, against Arrays.sort.
+        boolean treeAllSizes = true;
+        for (int n = 0; n <= 65 && treeAllSizes; n++) {
+            Integer[] treeN = new Integer[n];
+            for (int i = 0; i < n; i++) treeN[i] = (i * 37 + n * 11) % 23;
+            Integer[] treeExpected = treeN.clone();
+            Arrays.sort(treeExpected);
+            Sorting.treeSort(treeN);
+            if (!Arrays.equals(treeExpected, treeN)) treeAllSizes = false;
+            Sorting.treeSortDescending(treeN);
+            for (int i = 1; i < n; i++) {
+                if (treeN[i - 1] < treeN[i]) treeAllSizes = false;
+            }
+        }
+        check("treeSort every size 0..65, both directions", treeAllSizes);
+        // Sorted input builds a degenerate tree: inserting the k-th
+        // element walks past all k - 1 before it, so n = 6 costs
+        // 1+2+3+4+5 = 15 comparisons -- the O(n^2) worst case.
+        Integer[] treeSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.treeSort(treeSortedInput);
+        eq("treeSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(treeSortedInput));
+        eq("treeSort sorted input comparisons (degenerate tree)", 15L,
+                Sorting.lastComparisons());
+        Integer[] treeReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.treeSort(treeReversed);
+        eq("treeSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(treeReversed));
+        eq("treeSort reversed comparisons (degenerate tree)", 15L,
+                Sorting.lastComparisons());
+        Sorting.Timing treeTiming = Sorting.benchmark(Sorting.Algorithm.TREE, unsorted.clone());
+        check("benchmark reports TREE", treeTiming.algorithm == Sorting.Algorithm.TREE);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

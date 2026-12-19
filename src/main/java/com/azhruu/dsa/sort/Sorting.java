@@ -9,12 +9,12 @@ import java.util.Random;
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
  * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
- * strand sort and bitonic sort behind one API, plus a small benchmark helper that times each
+ * strand sort, bitonic sort and tree sort behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the fifteen, with a
+ * Quick sort is in place and usually the fastest of the sixteen, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -99,7 +99,17 @@ import java.util.Random;
  * sort in serial, but every stage could run in parallel, which
  * is why it is the sort of GPUs and sorting networks. In place
  * apart from O(log n) recursion, and not stable. This version
- * handles any length, not just powers of two.
+ * handles any length, not just powers of two. Tree sort inserts
+ * every element into a binary search tree, then writes an inorder
+ * traversal (left, node, right) back over the array: the traversal
+ * visits values in order, so the write-back is the sorted array.
+ * Equal elements go right on insert, so they keep their original
+ * order and the sort is stable. It costs O(n) extra space for the
+ * tree, and it only stays O(n log n) while the tree stays balanced
+ * -- sorted or reverse-sorted input builds a degenerate,
+ * list-shaped tree and insertion degrades to O(n^2), which is why
+ * a balanced tree (AVL, red-black) is the production version.
+ * {@link #lastSwaps()} counts elements written back.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -127,7 +137,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -166,7 +176,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM and STRAND are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND and TREE are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE and BITONIC are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -187,6 +197,7 @@ public final class Sorting {
             case TIM: timSort(array); break;
             case STRAND: strandSort(array); break;
             case BITONIC: bitonicSort(array); break;
+            case TREE: treeSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -907,6 +918,71 @@ public final class Sorting {
         }
         bitonicMerge(array, lo, step, ascending);
         bitonicMerge(array, lo + step, n - step, ascending);
+    }
+
+    /** Tree sort, ascending. Stable, O(n log n) average / O(n^2) worst, O(n) extra space. */
+    public static <T extends Comparable<T>> void treeSort(T[] array) {
+        treeSort(array, true);
+    }
+
+    /** Tree sort, descending. Stable, O(n log n) average / O(n^2) worst, O(n) extra space. */
+    public static <T extends Comparable<T>> void treeSortDescending(T[] array) {
+        treeSort(array, false);
+    }
+
+    private static final class TreeNode<T> {
+        final T value;
+        TreeNode<T> left;
+        TreeNode<T> right;
+
+        TreeNode(T value) { this.value = value; }
+    }
+
+    private static <T extends Comparable<T>> void treeSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        // Insert every element into a binary search tree. The side an
+        // element belongs on flips with the direction, so one inorder
+        // walk (left, node, right) always visits values in the target
+        // order. Equal elements go right either way, which is what
+        // keeps them in their original order (stable).
+        TreeNode<T> root = new TreeNode<>(array[0]);
+        for (int i = 1; i < array.length; i++) {
+            TreeNode<T> node = new TreeNode<>(array[i]);
+            TreeNode<T> cur = root;
+            for (;;) {
+                comparisons++;
+                boolean goLeft = ascending
+                        ? node.value.compareTo(cur.value) < 0
+                        : node.value.compareTo(cur.value) > 0;
+                if (goLeft) {
+                    if (cur.left == null) { cur.left = node; break; }
+                    cur = cur.left;
+                } else {
+                    if (cur.right == null) { cur.right = node; break; }
+                    cur = cur.right;
+                }
+            }
+        }
+        // Iterative inorder traversal with an explicit stack: sorted
+        // input makes a degenerate tree n deep, and recursion would
+        // overflow the call stack long before the sort finished.
+        List<TreeNode<T>> stack = new ArrayList<>();
+        TreeNode<T> cur = root;
+        int index = 0;
+        while (cur != null || !stack.isEmpty()) {
+            while (cur != null) {
+                stack.add(cur);
+                cur = cur.left;
+            }
+            cur = stack.remove(stack.size() - 1);
+            array[index++] = cur.value;
+            swaps++; // writes back into the array
+            cur = cur.right;
+        }
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
