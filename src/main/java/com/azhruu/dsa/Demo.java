@@ -338,6 +338,10 @@ public class Demo {
         System.out.println("treeSort{42,7,19,3,88,15,64,27}:    " + java.util.Arrays.toString(treeSorted)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
+        Integer[] cocktailSorted = Sorting.sortedCopy(data, Sorting.Algorithm.COCKTAIL);
+        System.out.println("cocktailShakerSort{42,7,19,3,88,15,64,27}: " + java.util.Arrays.toString(cocktailSorted)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", swaps=" + Sorting.lastSwaps() + ")");
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         System.out.println("radixSort{170,45,75,90,802,24,2,66,-5,-100}: " + java.util.Arrays.toString(radixData)
@@ -348,7 +352,7 @@ public class Demo {
         System.out.println("countingSort{4,2,2,8,3,3,1,-2,0}: " + java.util.Arrays.toString(countingData)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
-        // All sixteen agree, and the default sort() is merge sort.
+        // All seventeen agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);
         System.out.println("default sort == merge sort: "

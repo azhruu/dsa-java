@@ -9,12 +9,13 @@ import java.util.Random;
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
  * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
- * strand sort, bitonic sort and tree sort behind one API, plus a small benchmark helper that times each
+ * strand sort, bitonic sort, tree sort and cocktail shaker sort
+ * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the sixteen, with a
+ * Quick sort is in place and usually the fastest of the seventeen, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -109,7 +110,17 @@ import java.util.Random;
  * -- sorted or reverse-sorted input builds a degenerate,
  * list-shaped tree and insertion degrades to O(n^2), which is why
  * a balanced tree (AVL, red-black) is the production version.
- * {@link #lastSwaps()} counts elements written back.
+ * {@link #lastSwaps()} counts elements written back. Cocktail
+ * shaker sort is bubble sort in both directions: a forward pass
+ * bubbles the largest remaining element to the right end, then a
+ * backward pass bubbles the smallest remaining element to the
+ * left end, and the unsorted window shrinks from both sides.
+ * Plain bubble sort moves a small value near the right end (a
+ * "turtle") left by only one step per pass; the backward pass
+ * carries it home in a single sweep, so turtles stop being the
+ * worst case. Equal neighbours are never swapped, so it is stable
+ * and in place, O(n) on already-sorted input (one clean forward
+ * pass) and O(n^2) in general.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -137,7 +148,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -176,7 +187,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND and TREE are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE and COCKTAIL are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE and BITONIC are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -198,6 +209,7 @@ public final class Sorting {
             case STRAND: strandSort(array); break;
             case BITONIC: bitonicSort(array); break;
             case TREE: treeSort(array); break;
+            case COCKTAIL: cocktailShakerSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -982,6 +994,58 @@ public final class Sorting {
             array[index++] = cur.value;
             swaps++; // writes back into the array
             cur = cur.right;
+        }
+    }
+
+    /** Cocktail shaker sort, ascending. Stable, in place, O(n) best (early exit) / O(n^2) worst. */
+    public static <T extends Comparable<T>> void cocktailShakerSort(T[] array) {
+        cocktailShakerSort(array, true);
+    }
+
+    /** Cocktail shaker sort, descending. Stable, in place, O(n) best (early exit) / O(n^2) worst. */
+    public static <T extends Comparable<T>> void cocktailShakerSortDescending(T[] array) {
+        cocktailShakerSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void cocktailShakerSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Bubble sort in both directions. A forward pass bubbles the
+        // extreme remaining element to the right end of the unsorted
+        // window; a backward pass then bubbles the opposite extreme
+        // to the left end, so the window shrinks from both sides.
+        // The backward pass is the point: a small value near the
+        // right end (bubble sort's "turtle") crawls left one step
+        // per forward pass, but one backward sweep carries it all
+        // the way home. Equal neighbours are never swapped, so the
+        // sort is stable; a pass with no swap proves the window is
+        // already sorted, so sorted input costs one clean forward
+        // pass -- O(n) with n - 1 comparisons.
+        int start = 0;
+        int end = array.length - 1;
+        while (start < end) {
+            boolean swapped = false;
+            for (int i = start; i < end; i++) {
+                comparisons++;
+                if (!inOrder(array[i], array[i + 1], ascending)) {
+                    swap(array, i, i + 1);
+                    swapped = true;
+                }
+            }
+            if (!swapped) break;
+            end--; // the right end now holds its final element
+            swapped = false;
+            for (int i = end; i > start; i--) {
+                comparisons++;
+                if (!inOrder(array[i - 1], array[i], ascending)) {
+                    swap(array, i - 1, i);
+                    swapped = true;
+                }
+            }
+            if (!swapped) break;
+            start++; // the left end now holds its final element
         }
     }
 

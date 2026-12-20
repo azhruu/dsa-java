@@ -1016,6 +1016,72 @@ public final class Tests {
                 Sorting.lastComparisons());
         Sorting.Timing treeTiming = Sorting.benchmark(Sorting.Algorithm.TREE, unsorted.clone());
         check("benchmark reports TREE", treeTiming.algorithm == Sorting.Algorithm.TREE);
+        a = unsorted.clone();
+        Sorting.cocktailShakerSort(a);
+        eq("cocktailShakerSort", sorted, Arrays.asList(a));
+        check("cocktailShakerSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("cocktailShakerSort counted swaps", Sorting.lastSwaps() > 0);
+        a = unsorted.clone();
+        Sorting.cocktailShakerSortDescending(a);
+        eq("cocktailShakerSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.COCKTAIL);
+        eq("sort(COCKTAIL)", sorted, Arrays.asList(a));
+        Integer[] cocktailEmpty = {};
+        Sorting.cocktailShakerSort(cocktailEmpty);
+        eq("cocktailShakerSort empty array", Arrays.asList(), Arrays.asList(cocktailEmpty));
+        Integer[] cocktailSingle = {7};
+        Sorting.cocktailShakerSort(cocktailSingle);
+        eq("cocktailShakerSort single element", Arrays.asList(7), Arrays.asList(cocktailSingle));
+        Integer[] cocktailDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.cocktailShakerSort(cocktailDuplicates);
+        eq("cocktailShakerSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(cocktailDuplicates));
+        Integer[] cocktailDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.cocktailShakerSortDescending(cocktailDuplicatesDesc);
+        eq("cocktailShakerSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(cocktailDuplicatesDesc));
+        // Every size up to 65, both directions, against Arrays.sort.
+        boolean cocktailAllSizes = true;
+        for (int n = 0; n <= 65 && cocktailAllSizes; n++) {
+            Integer[] cocktailN = new Integer[n];
+            for (int i = 0; i < n; i++) cocktailN[i] = (i * 37 + n * 11) % 23;
+            Integer[] cocktailExpected = cocktailN.clone();
+            Arrays.sort(cocktailExpected);
+            Sorting.cocktailShakerSort(cocktailN);
+            if (!Arrays.equals(cocktailExpected, cocktailN)) cocktailAllSizes = false;
+            Sorting.cocktailShakerSortDescending(cocktailN);
+            for (int i = 1; i < n; i++) {
+                if (cocktailN[i - 1] < cocktailN[i]) cocktailAllSizes = false;
+            }
+        }
+        check("cocktailShakerSort every size 0..65, both directions", cocktailAllSizes);
+        Integer[] cocktailSortedInput = {1, 2, 3, 4, 5, 6};
+        Sorting.cocktailShakerSort(cocktailSortedInput);
+        eq("cocktailShakerSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(cocktailSortedInput));
+        eq("cocktailShakerSort sorted input exits early: n - 1 comparisons", 5L,
+                Sorting.lastComparisons());
+        eq("cocktailShakerSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] cocktailReversed = {6, 5, 4, 3, 2, 1};
+        Sorting.cocktailShakerSort(cocktailReversed);
+        eq("cocktailShakerSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(cocktailReversed));
+        eq("cocktailShakerSort reversed is n(n-1)/2 comparisons", 15L,
+                Sorting.lastComparisons());
+        eq("cocktailShakerSort reversed is n(n-1)/2 swaps", 15L, Sorting.lastSwaps());
+        // The turtle case: a small value at the right end. Bubble
+        // sort crawls it left one step per pass (15 comparisons);
+        // the backward pass carries it home in one sweep, and one
+        // clean forward pass confirms it (5 + 4 + 3 = 12).
+        Integer[] cocktailTurtle = {2, 3, 4, 5, 6, 1};
+        Sorting.cocktailShakerSort(cocktailTurtle);
+        eq("cocktailShakerSort turtle", Arrays.asList(1, 2, 3, 4, 5, 6),
+                Arrays.asList(cocktailTurtle));
+        eq("cocktailShakerSort turtle comparisons beat bubble sort's 15", 12L,
+                Sorting.lastComparisons());
+        Sorting.Timing cocktailTiming = Sorting.benchmark(Sorting.Algorithm.COCKTAIL, unsorted.clone());
+        check("benchmark reports COCKTAIL", cocktailTiming.algorithm == Sorting.Algorithm.COCKTAIL);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));
