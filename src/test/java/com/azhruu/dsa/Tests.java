@@ -1082,6 +1082,61 @@ public final class Tests {
                 Sorting.lastComparisons());
         Sorting.Timing cocktailTiming = Sorting.benchmark(Sorting.Algorithm.COCKTAIL, unsorted.clone());
         check("benchmark reports COCKTAIL", cocktailTiming.algorithm == Sorting.Algorithm.COCKTAIL);
+        a = unsorted.clone();
+        Sorting.introSort(a);
+        eq("introSort", sorted, Arrays.asList(a));
+        check("introSort counted comparisons", Sorting.lastComparisons() > 0);
+        a = unsorted.clone();
+        Sorting.introSortDescending(a);
+        eq("introSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.INTRO);
+        eq("sort(INTRO)", sorted, Arrays.asList(a));
+        Integer[] introEmpty = {};
+        Sorting.introSort(introEmpty);
+        eq("introSort empty array", Arrays.asList(), Arrays.asList(introEmpty));
+        Integer[] introSingle = {7};
+        Sorting.introSort(introSingle);
+        eq("introSort single element", Arrays.asList(7), Arrays.asList(introSingle));
+        Integer[] introDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.introSort(introDuplicates);
+        eq("introSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(introDuplicates));
+        // Every size up to 130, both directions, against Arrays.sort:
+        // past the insertion-sort cutoff of 16 the quick-sort
+        // partitioning (and, on bad splits, the heap fallback) runs.
+        boolean introAllSizes = true;
+        for (int n = 0; n <= 130 && introAllSizes; n++) {
+            Integer[] introN = new Integer[n];
+            for (int i = 0; i < n; i++) introN[i] = (i * 37 + n * 11) % 23;
+            Integer[] introExpected = introN.clone();
+            Arrays.sort(introExpected);
+            Sorting.introSort(introN);
+            if (!Arrays.equals(introExpected, introN)) introAllSizes = false;
+            Sorting.introSortDescending(introN);
+            for (int i = 1; i < n; i++) {
+                if (introN[i - 1] < introN[i]) introAllSizes = false;
+            }
+        }
+        check("introSort every size 0..130, both directions", introAllSizes);
+        // All-equal input is quick sort's worst split (the pivot
+        // lands at one end every time), so the depth limit runs out
+        // and heap sort finishes the range: still sorted, and the
+        // comparison count stays O(n log n), nowhere near n^2/2.
+        Integer[] introAllEqual = new Integer[1000];
+        Arrays.fill(introAllEqual, 7);
+        Sorting.introSort(introAllEqual);
+        check("introSort all-equal 1000 stays sorted", Sorting.isSorted(introAllEqual));
+        check("introSort all-equal comparisons are O(n log n), not O(n^2)",
+                Sorting.lastComparisons() < 1000L * 40);
+        Integer[] introLarge = new Integer[5000];
+        for (int i = 0; i < introLarge.length; i++) introLarge[i] = (i * 7919) % 5000;
+        Integer[] introLargeExpected = introLarge.clone();
+        Arrays.sort(introLargeExpected);
+        Sorting.introSort(introLarge);
+        check("introSort 5000 shuffled", Arrays.equals(introLargeExpected, introLarge));
+        Sorting.Timing introTiming = Sorting.benchmark(Sorting.Algorithm.INTRO, unsorted.clone());
+        check("benchmark reports INTRO", introTiming.algorithm == Sorting.Algorithm.INTRO);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

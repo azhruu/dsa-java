@@ -9,13 +9,14 @@ import java.util.Random;
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
  * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
- * strand sort, bitonic sort, tree sort and cocktail shaker sort
+ * strand sort, bitonic sort, tree sort, cocktail shaker sort
+ * and intro sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the seventeen, with a
+ * Quick sort is in place and usually the fastest of the eighteen, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -120,7 +121,15 @@ import java.util.Random;
  * carries it home in a single sweep, so turtles stop being the
  * worst case. Equal neighbours are never swapped, so it is stable
  * and in place, O(n) on already-sorted input (one clean forward
- * pass) and O(n^2) in general.
+ * pass) and O(n^2) in general. Intro sort (introspective sort) is
+ * the hybrid behind C++ std::sort: it starts as quick sort, but
+ * watches its own recursion depth, and if partitioning keeps
+ * splitting badly past a limit of 2*floor(log2 n) it finishes that
+ * partition with heap sort instead, so the O(n^2) quick-sort worst
+ * case can never happen; partitions of 16 or fewer are finished
+ * with insertion sort, which is fastest at that size. The result
+ * keeps quick sort's speed in practice with heap sort's O(n log n)
+ * guarantee in every case, in place and not stable.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -148,7 +157,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -188,7 +197,7 @@ public final class Sorting {
     /**
      * Sort the array in ascending order with the given algorithm,
      * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE and COCKTAIL are stable;
-     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE and BITONIC are not.
+     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC and INTRO are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -210,6 +219,7 @@ public final class Sorting {
             case BITONIC: bitonicSort(array); break;
             case TREE: treeSort(array); break;
             case COCKTAIL: cocktailShakerSort(array); break;
+            case INTRO: introSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -1046,6 +1056,89 @@ public final class Sorting {
             }
             if (!swapped) break;
             start++; // the left end now holds its final element
+        }
+    }
+
+    /** Intro sort, ascending. In place, not stable, O(n log n) in every case. */
+    public static <T extends Comparable<T>> void introSort(T[] array) {
+        introSort(array, true);
+    }
+
+    /** Intro sort, descending. In place, not stable, O(n log n) in every case. */
+    public static <T extends Comparable<T>> void introSortDescending(T[] array) {
+        introSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void introSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        // Depth limit 2*floor(log2 n): a balanced quick sort never
+        // recurses deeper than about log2 n, so twice that means
+        // partitioning is going badly and heap sort should take over.
+        int depthLimit = 2 * (31 - Integer.numberOfLeadingZeros(array.length));
+        introSort(array, 0, array.length - 1, depthLimit, ascending);
+    }
+
+    private static <T extends Comparable<T>> void introSort(
+            T[] a, int lo, int hi, int depthLimit, boolean ascending) {
+        while (hi - lo + 1 > QUICK_CUTOFF) {
+            if (depthLimit == 0) {
+                // Partitioning has split badly too many times in a
+                // row: heap sort finishes this range in O(k log k)
+                // whatever the values are, which is the guarantee
+                // plain quick sort cannot make.
+                heapSortRange(a, lo, hi, ascending);
+                return;
+            }
+            depthLimit--;
+            int pivotIndex = partition(a, lo, hi, ascending);
+            // Recurse on the smaller side, loop on the larger, so
+            // the call stack stays O(log n); the depth limit is
+            // spent on every partition either way.
+            if (pivotIndex - lo < hi - pivotIndex) {
+                introSort(a, lo, pivotIndex - 1, depthLimit, ascending);
+                lo = pivotIndex + 1;
+            } else {
+                introSort(a, pivotIndex + 1, hi, depthLimit, ascending);
+                hi = pivotIndex - 1;
+            }
+        }
+        insertionSort(a, lo, hi, ascending);
+    }
+
+    /** Heap sort over a[lo..hi] only -- intro sort's fallback. */
+    private static <T extends Comparable<T>> void heapSortRange(
+            T[] a, int lo, int hi, boolean ascending) {
+        int n = hi - lo + 1;
+        // Build the heap bottom-up: the root is the element that
+        // belongs at the end of the range (largest ascending,
+        // smallest descending).
+        for (int i = n / 2 - 1; i >= 0; i--) siftDown(a, lo, i, n, ascending);
+        for (int end = n - 1; end > 0; end--) {
+            swap(a, lo, lo + end);
+            siftDown(a, lo, 0, end, ascending);
+        }
+    }
+
+    private static <T extends Comparable<T>> void siftDown(
+            T[] a, int lo, int root, int size, boolean ascending) {
+        int i = root;
+        while (true) {
+            int left = 2 * i + 1;
+            int right = left + 1;
+            int latest = i;
+            if (left < size && compareInOrder(a[lo + left], a[lo + latest], ascending) > 0) {
+                latest = left;
+            }
+            if (right < size && compareInOrder(a[lo + right], a[lo + latest], ascending) > 0) {
+                latest = right;
+            }
+            if (latest == i) return;
+            swap(a, lo + i, lo + latest);
+            i = latest;
         }
     }
 
