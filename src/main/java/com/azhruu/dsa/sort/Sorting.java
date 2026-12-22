@@ -147,6 +147,17 @@ import java.util.Random;
  * rejected with {@link IllegalArgumentException} -- use radix sort
  * there instead. It is stable and makes no comparisons.
  *
+ * <p>Bucket sort also works on {@code int[]} only: it spreads the
+ * values over n buckets by where each falls in the value range,
+ * insertion-sorts each bucket, then reads the buckets back in order.
+ * When the values are spread evenly each bucket holds about one
+ * element and the whole sort is O(n) on average; when they cluster
+ * into a few buckets the insertion sorts dominate and it degrades
+ * to O(n^2) -- all values equal is the extreme. Unlike counting
+ * sort it never allocates by value range, so the full signed range
+ * (negatives included) is fine. Stable, O(n) extra space, and the
+ * comparisons counted are the ones inside the buckets.
+ *
  * <p>Comparison and swap counts for the most recent sort are available
  * through {@link #lastComparisons()} and {@link #lastSwaps()}. For
  * merge sort a "swap" is an element written back into the array, and
@@ -1239,6 +1250,76 @@ public final class Sorting {
             swaps++;
         }
         System.arraycopy(aux, 0, array, 0, array.length);
+        if (!ascending) {
+            for (int i = 0, j = array.length - 1; i < j; i++, j--) {
+                int tmp = array[i];
+                array[i] = array[j];
+                array[j] = tmp;
+                swaps++;
+            }
+        }
+    }
+
+
+    /** Bucket sort for int arrays, ascending. Stable, O(n) average / O(n^2) worst, O(n) extra space. */
+    public static void bucketSort(int[] array) {
+        bucketSort(array, true);
+    }
+
+    /** Bucket sort for int arrays, descending. Stable within equal values, O(n) average / O(n^2) worst. */
+    public static void bucketSortDescending(int[] array) {
+        bucketSort(array, false);
+    }
+
+    private static void bucketSort(int[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        int min = array[0];
+        int max = array[0];
+        for (int value : array) {
+            if (value < min) min = value;
+            if (value > max) max = value;
+        }
+        // One bucket per element, each covering an equal slice of the
+        // value range. The index maths is done in long so the full
+        // signed range (min = Integer.MIN_VALUE, max = MAX_VALUE)
+        // cannot overflow; unlike counting sort nothing is allocated
+        // by range, so wide ranges are fine -- they just leave most
+        // buckets empty. Values are appended in input order and each
+        // bucket is insertion-sorted stably, so equal values keep
+        // their order.
+        int bucketCount = array.length;
+        long range = (long) max - min + 1;
+        List<List<Integer>> buckets = new ArrayList<>(bucketCount);
+        for (int i = 0; i < bucketCount; i++) buckets.add(new ArrayList<>());
+        for (int value : array) {
+            int index = (int) (((long) value - min) * bucketCount / range);
+            buckets.get(index).add(value);
+        }
+        int position = 0;
+        for (List<Integer> bucket : buckets) {
+            // Insertion sort inside the bucket: with evenly spread
+            // values a bucket holds about one element, so this is
+            // nearly free; clustered values make it O(k^2) per bucket.
+            for (int i = 1; i < bucket.size(); i++) {
+                int key = bucket.get(i);
+                int j = i - 1;
+                while (j >= 0) {
+                    comparisons++;
+                    if (bucket.get(j) <= key) break;
+                    bucket.set(j + 1, bucket.get(j));
+                    swaps++;
+                    j--;
+                }
+                bucket.set(j + 1, key);
+            }
+            for (int value : bucket) {
+                array[position++] = value;
+                swaps++;
+            }
+        }
         if (!ascending) {
             for (int i = 0, j = array.length - 1; i < j; i++, j--) {
                 int tmp = array[i];

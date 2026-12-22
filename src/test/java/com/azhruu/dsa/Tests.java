@@ -1167,6 +1167,49 @@ public final class Tests {
         eq("countingSort single element", "[7]", Arrays.toString(countingOne));
         throwsCheck("countingSort rejects a huge value range", IllegalArgumentException.class,
                 () -> Sorting.countingSort(new int[] {0, Integer.MAX_VALUE}));
+        int[] bucketData = {42, 7, 19, 3, 88, 15, 64, 27, -10, 42};
+        Sorting.bucketSort(bucketData);
+        eq("bucketSort", "[-10, 3, 7, 15, 19, 27, 42, 42, 64, 88]", Arrays.toString(bucketData));
+        check("bucketSort counted writes", Sorting.lastSwaps() > 0);
+        int[] bucketDesc = {42, 7, 19, 3, 88, 15, 64, 27};
+        Sorting.bucketSortDescending(bucketDesc);
+        eq("bucketSortDescending", "[88, 64, 42, 27, 19, 15, 7, 3]", Arrays.toString(bucketDesc));
+        int[] bucketEdges = {Integer.MAX_VALUE, -1, 0, 1, Integer.MIN_VALUE};
+        Sorting.bucketSort(bucketEdges);
+        eq("bucketSort int extremes", "[-2147483648, -1, 0, 1, 2147483647]",
+                Arrays.toString(bucketEdges));
+        int[] bucketEmpty = {};
+        Sorting.bucketSort(bucketEmpty);
+        eq("bucketSort empty array", "[]", Arrays.toString(bucketEmpty));
+        int[] bucketOne = {7};
+        Sorting.bucketSort(bucketOne);
+        eq("bucketSort single element", "[7]", Arrays.toString(bucketOne));
+        int[] bucketAllEqual = new int[100];
+        Arrays.fill(bucketAllEqual, 5);
+        Sorting.bucketSort(bucketAllEqual);
+        boolean bucketAllFive = true;
+        for (int value : bucketAllEqual) if (value != 5) bucketAllFive = false;
+        check("bucketSort all-equal stays sorted", bucketAllFive);
+        boolean bucketAllSizes = true;
+        for (int n = 0; n <= 130 && bucketAllSizes; n++) {
+            int[] bucketN = new int[n];
+            for (int i = 0; i < n; i++) bucketN[i] = (i * 37 + n * 11) % 23 - 11;
+            int[] bucketExpected = bucketN.clone();
+            Arrays.sort(bucketExpected);
+            Sorting.bucketSort(bucketN);
+            if (!Arrays.equals(bucketExpected, bucketN)) bucketAllSizes = false;
+            Sorting.bucketSortDescending(bucketN);
+            for (int i = 1; i < n; i++) {
+                if (bucketN[i - 1] < bucketN[i]) bucketAllSizes = false;
+            }
+        }
+        check("bucketSort every size 0..130, both directions", bucketAllSizes);
+        int[] bucketClustered = new int[1000];
+        for (int i = 0; i < bucketClustered.length; i++) bucketClustered[i] = i % 3;
+        int[] bucketClusteredExpected = bucketClustered.clone();
+        Arrays.sort(bucketClusteredExpected);
+        Sorting.bucketSort(bucketClustered);
+        check("bucketSort clustered values", Arrays.equals(bucketClusteredExpected, bucketClustered));
         a = unsorted.clone();
         Sorting.sort(a, Sorting.Algorithm.QUICK);
         eq("sort(QUICK)", sorted, Arrays.asList(a));

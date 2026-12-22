@@ -356,6 +356,11 @@ public class Demo {
         System.out.println("countingSort{4,2,2,8,3,3,1,-2,0}: " + java.util.Arrays.toString(countingData)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
+        int[] bucketData = {42, 7, 19, 3, 88, 15, 64, 27, -10, 42};
+        Sorting.bucketSort(bucketData);
+        System.out.println("bucketSort{42,7,19,3,88,15,64,27,-10,42}: " + java.util.Arrays.toString(bucketData)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", writes=" + Sorting.lastSwaps() + ")");
         // All eighteen agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);
