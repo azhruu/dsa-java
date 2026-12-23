@@ -1330,6 +1330,67 @@ public final class Sorting {
         }
     }
 
+    /** Largest value range pigeonhole sort will allocate one hole per value for. */
+    public static final int MAX_PIGEONHOLE_RANGE = 10_000_000;
+
+    /** Pigeonhole sort for int arrays, ascending. Stable, O(n + k) time and space, k = value range. */
+    public static void pigeonholeSort(int[] array) {
+        pigeonholeSort(array, true);
+    }
+
+    /** Pigeonhole sort for int arrays, descending. Stable within equal values, O(n + k) time and space. */
+    public static void pigeonholeSortDescending(int[] array) {
+        pigeonholeSort(array, false);
+    }
+
+    private static void pigeonholeSort(int[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        int min = array[0];
+        int max = array[0];
+        for (int value : array) {
+            if (value < min) min = value;
+            if (value > max) max = value;
+        }
+        // One hole per value in the range, so the holes are O(k) and a
+        // range that would dwarf the input is refused, exactly as in
+        // counting sort. The difference: each hole stores the elements
+        // themselves (in input order, so the sort is stable) instead
+        // of a count, which is what makes pigeonhole sort the natural
+        // fit when records carry more than just their key. No element
+        // is ever compared with another.
+        long range = (long) max - min + 1;
+        if (range > MAX_PIGEONHOLE_RANGE) {
+            throw new IllegalArgumentException(
+                    "pigeonhole sort value range " + range + " exceeds MAX_PIGEONHOLE_RANGE ("
+                            + MAX_PIGEONHOLE_RANGE + "); use radixSort for wide ranges");
+        }
+        List<List<Integer>> holes = new ArrayList<>((int) range);
+        for (int i = 0; i < range; i++) holes.add(null);
+        for (int value : array) {
+            int index = value - min;
+            List<Integer> hole = holes.get(index);
+            if (hole == null) {
+                hole = new ArrayList<>();
+                holes.set(index, hole);
+            }
+            hole.add(value);
+        }
+        // Collect the holes in order (reverse order for descending);
+        // inside a hole the input order is kept either way.
+        int position = 0;
+        for (int i = 0; i < holes.size(); i++) {
+            List<Integer> hole = holes.get(ascending ? i : holes.size() - 1 - i);
+            if (hole == null) continue;
+            for (int value : hole) {
+                array[position++] = value;
+                swaps++;
+            }
+        }
+    }
+
     /**
      * Return a new array with the elements sorted in ascending order
      * by the given algorithm. The input array is copied, never modified.

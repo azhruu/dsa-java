@@ -1210,6 +1210,36 @@ public final class Tests {
         Arrays.sort(bucketClusteredExpected);
         Sorting.bucketSort(bucketClustered);
         check("bucketSort clustered values", Arrays.equals(bucketClusteredExpected, bucketClustered));
+        int[] pigeonholeData = {8, 3, 2, 7, 4, 6, 8, -1, 0, 3};
+        Sorting.pigeonholeSort(pigeonholeData);
+        eq("pigeonholeSort", "[-1, 0, 2, 3, 3, 4, 6, 7, 8, 8]", Arrays.toString(pigeonholeData));
+        check("pigeonholeSort makes no comparisons", Sorting.lastComparisons() == 0);
+        check("pigeonholeSort counted writes", Sorting.lastSwaps() > 0);
+        int[] pigeonholeDesc = {8, 3, 2, 7, 4};
+        Sorting.pigeonholeSortDescending(pigeonholeDesc);
+        eq("pigeonholeSortDescending", "[8, 7, 4, 3, 2]", Arrays.toString(pigeonholeDesc));
+        int[] pigeonholeEmpty = {};
+        Sorting.pigeonholeSort(pigeonholeEmpty);
+        eq("pigeonholeSort empty array", "[]", Arrays.toString(pigeonholeEmpty));
+        int[] pigeonholeOne = {7};
+        Sorting.pigeonholeSort(pigeonholeOne);
+        eq("pigeonholeSort single element", "[7]", Arrays.toString(pigeonholeOne));
+        throwsCheck("pigeonholeSort rejects a huge value range", IllegalArgumentException.class,
+                () -> Sorting.pigeonholeSort(new int[] {0, Integer.MAX_VALUE}));
+        boolean pigeonholeAllSizes = true;
+        for (int n = 0; n <= 130 && pigeonholeAllSizes; n++) {
+            int[] pigeonholeN = new int[n];
+            for (int i = 0; i < n; i++) pigeonholeN[i] = (i * 37 + n * 11) % 23 - 11;
+            int[] pigeonholeExpected = pigeonholeN.clone();
+            Arrays.sort(pigeonholeExpected);
+            Sorting.pigeonholeSort(pigeonholeN);
+            if (!Arrays.equals(pigeonholeExpected, pigeonholeN)) pigeonholeAllSizes = false;
+            Sorting.pigeonholeSortDescending(pigeonholeN);
+            for (int i = 1; i < n; i++) {
+                if (pigeonholeN[i - 1] < pigeonholeN[i]) pigeonholeAllSizes = false;
+            }
+        }
+        check("pigeonholeSort every size 0..130, both directions", pigeonholeAllSizes);
         a = unsorted.clone();
         Sorting.sort(a, Sorting.Algorithm.QUICK);
         eq("sort(QUICK)", sorted, Arrays.asList(a));

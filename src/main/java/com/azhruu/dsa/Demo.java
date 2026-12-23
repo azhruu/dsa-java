@@ -361,6 +361,11 @@ public class Demo {
         System.out.println("bucketSort{42,7,19,3,88,15,64,27,-10,42}: " + java.util.Arrays.toString(bucketData)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
+        int[] pigeonholeData = {8, 3, 2, 7, 4, 6, 8, -1, 0, 3};
+        Sorting.pigeonholeSort(pigeonholeData);
+        System.out.println("pigeonholeSort{8,3,2,7,4,6,8,-1,0,3}: " + java.util.Arrays.toString(pigeonholeData)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", writes=" + Sorting.lastSwaps() + ")");
         // All eighteen agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);
