@@ -1137,6 +1137,65 @@ public final class Tests {
         check("introSort 5000 shuffled", Arrays.equals(introLargeExpected, introLarge));
         Sorting.Timing introTiming = Sorting.benchmark(Sorting.Algorithm.INTRO, unsorted.clone());
         check("benchmark reports INTRO", introTiming.algorithm == Sorting.Algorithm.INTRO);
+        a = unsorted.clone();
+        Sorting.stoogeSort(a);
+        eq("stoogeSort", sorted, Arrays.asList(a));
+        check("stoogeSort counted comparisons", Sorting.lastComparisons() > 0);
+        a = unsorted.clone();
+        Sorting.stoogeSortDescending(a);
+        eq("stoogeSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.STOOGE);
+        eq("sort(STOOGE)", sorted, Arrays.asList(a));
+        Integer[] stoogeEmpty = {};
+        Sorting.stoogeSort(stoogeEmpty);
+        eq("stoogeSort empty array", Arrays.asList(), Arrays.asList(stoogeEmpty));
+        Integer[] stoogeSingle = {7};
+        Sorting.stoogeSort(stoogeSingle);
+        eq("stoogeSort single element", Arrays.asList(7), Arrays.asList(stoogeSingle));
+        Integer[] stoogeDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.stoogeSort(stoogeDuplicates);
+        eq("stoogeSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(stoogeDuplicates));
+        Integer[] stoogeDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.stoogeSortDescending(stoogeDuplicatesDesc);
+        eq("stoogeSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(stoogeDuplicatesDesc));
+        // Every size up to 65, both directions, against Arrays.sort:
+        // the two-thirds overlap only lines up at some sizes, so the
+        // small sizes (where length / 3 truncates) matter most.
+        boolean stoogeAllSizes = true;
+        for (int n = 0; n <= 65 && stoogeAllSizes; n++) {
+            Integer[] stoogeN = new Integer[n];
+            for (int i = 0; i < n; i++) stoogeN[i] = (i * 37 + n * 11) % 23;
+            Integer[] stoogeExpected = stoogeN.clone();
+            Arrays.sort(stoogeExpected);
+            Sorting.stoogeSort(stoogeN);
+            if (!Arrays.equals(stoogeExpected, stoogeN)) stoogeAllSizes = false;
+            Sorting.stoogeSortDescending(stoogeN);
+            for (int i = 1; i < n; i++) {
+                if (stoogeN[i - 1] < stoogeN[i]) stoogeAllSizes = false;
+            }
+        }
+        check("stoogeSort every size 0..65, both directions", stoogeAllSizes);
+        // Sorted input gets no discount: stooge sort never checks
+        // whether a range is already in order, so it makes exactly
+        // as many comparisons on sorted input as on reversed input
+        // (and no swaps on the sorted one).
+        Integer[] stoogeSortedInput = {1, 2, 3, 4, 5, 6, 7, 8};
+        Sorting.stoogeSort(stoogeSortedInput);
+        eq("stoogeSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(stoogeSortedInput));
+        long stoogeSortedComparisons = Sorting.lastComparisons();
+        eq("stoogeSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] stoogeReversed = {8, 7, 6, 5, 4, 3, 2, 1};
+        Sorting.stoogeSort(stoogeReversed);
+        eq("stoogeSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(stoogeReversed));
+        eq("stoogeSort comparisons do not depend on the values",
+                stoogeSortedComparisons, Sorting.lastComparisons());
+        Sorting.Timing stoogeTiming = Sorting.benchmark(Sorting.Algorithm.STOOGE, unsorted.clone());
+        check("benchmark reports STOOGE", stoogeTiming.algorithm == Sorting.Algorithm.STOOGE);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

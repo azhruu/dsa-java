@@ -9,14 +9,14 @@ import java.util.Random;
  * Sorting utilities: merge sort, quick sort, heap sort, shell sort,
  * insertion sort, selection sort, bubble sort, comb sort,
  * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
- * strand sort, bitonic sort, tree sort, cocktail shaker sort
- * and intro sort
+ * strand sort, bitonic sort, tree sort, cocktail shaker sort,
+ * intro sort and stooge sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the eighteen, with a
+ * Quick sort is in place and usually the fastest of the nineteen, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -129,7 +129,19 @@ import java.util.Random;
  * case can never happen; partitions of 16 or fewer are finished
  * with insertion sort, which is fastest at that size. The result
  * keeps quick sort's speed in practice with heap sort's O(n log n)
- * guarantee in every case, in place and not stable.
+ * guarantee in every case, in place and not stable. Stooge sort
+ * is the cautionary tale at the other end: swap the two ends if
+ * they are out of order, then recursively sort the first two
+ * thirds, the last two thirds, and the first two thirds again.
+ * The overlap is what makes it correct -- the third pass repairs
+ * whatever the second disturbed -- and also what makes it slow:
+ * three recursive calls on 2n/3 elements give
+ * O(n^(log(3)/log(1.5))) ~ O(n^2.71), worse than bubble sort,
+ * in every case, sorted input included (it never checks whether
+ * a range is already in order). In place apart from O(log n)
+ * recursion, and not stable: the end swap can jump an element
+ * over an equal one. It is here to be measured against the rest,
+ * not to be used.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -168,7 +180,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -208,7 +220,7 @@ public final class Sorting {
     /**
      * Sort the array in ascending order with the given algorithm,
      * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE and COCKTAIL are stable;
-     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC and INTRO are not.
+     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC, INTRO and STOOGE are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -231,6 +243,7 @@ public final class Sorting {
             case TREE: treeSort(array); break;
             case COCKTAIL: cocktailShakerSort(array); break;
             case INTRO: introSort(array); break;
+            case STOOGE: stoogeSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -1150,6 +1163,50 @@ public final class Sorting {
             if (latest == i) return;
             swap(a, lo + i, lo + latest);
             i = latest;
+        }
+    }
+
+    /** Stooge sort, ascending. In place, not stable, O(n^2.71) in every case. */
+    public static <T extends Comparable<T>> void stoogeSort(T[] array) {
+        stoogeSort(array, true);
+    }
+
+    /** Stooge sort, descending. In place, not stable, O(n^2.71) in every case. */
+    public static <T extends Comparable<T>> void stoogeSortDescending(T[] array) {
+        stoogeSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void stoogeSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        stoogeSort(array, 0, array.length - 1, ascending);
+    }
+
+    private static <T extends Comparable<T>> void stoogeSort(
+            T[] a, int lo, int hi, boolean ascending) {
+        // The ends first: after this swap a[lo] is no larger (in the
+        // chosen order) than a[hi], which is all a two-element range
+        // needs and what the recursive passes below build on.
+        comparisons++;
+        if (!inOrder(a[lo], a[hi], ascending)) swap(a, lo, hi);
+        int length = hi - lo + 1;
+        if (length > 2) {
+            // Sort the first two thirds, then the last two thirds,
+            // then the first two thirds again. The second pass can
+            // push a small element into the first third's territory
+            // after the first pass has finished with it, so the
+            // third pass is not optional -- it is the one that
+            // leaves the whole range in order. Three calls on 2n/3
+            // elements is also why this costs O(n^2.71): every level
+            // of recursion does 3 * (2/3)^2.71 = 1 times the work of
+            // the level above, with log_{1.5}(n) levels of it.
+            int third = length / 3;
+            stoogeSort(a, lo, hi - third, ascending);
+            stoogeSort(a, lo + third, hi, ascending);
+            stoogeSort(a, lo, hi - third, ascending);
         }
     }
 

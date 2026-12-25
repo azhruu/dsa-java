@@ -346,6 +346,10 @@ public class Demo {
         System.out.println("introSort{42,7,19,3,88,15,64,27}:   " + java.util.Arrays.toString(introSorted)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", swaps=" + Sorting.lastSwaps() + ")");
+        Integer[] stoogeSorted = Sorting.sortedCopy(data, Sorting.Algorithm.STOOGE);
+        System.out.println("stoogeSort{42,7,19,3,88,15,64,27}:  " + java.util.Arrays.toString(stoogeSorted)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", swaps=" + Sorting.lastSwaps() + ")");
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         System.out.println("radixSort{170,45,75,90,802,24,2,66,-5,-100}: " + java.util.Arrays.toString(radixData)
@@ -366,7 +370,7 @@ public class Demo {
         System.out.println("pigeonholeSort{8,3,2,7,4,6,8,-1,0,3}: " + java.util.Arrays.toString(pigeonholeData)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
-        // All eighteen agree, and the default sort() is merge sort.
+        // All nineteen agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);
         System.out.println("default sort == merge sort: "
@@ -396,9 +400,16 @@ public class Demo {
         Integer[] input = Sorting.shuffledCopy(shuffled, 42);
         System.out.println("timing on 10,000 shuffled elements (seed 42):");
         for (Sorting.Algorithm algorithm : Sorting.Algorithm.values()) {
+            // Stooge sort is O(n^2.71): on 10,000 elements that is
+            // tens of billions of comparisons, so it gets its own
+            // small-input timing below instead of this loop.
+            if (algorithm == Sorting.Algorithm.STOOGE) continue;
             Sorting.Timing timing = Sorting.benchmark(algorithm, input);
             System.out.println("  " + timing);
         }
+        Integer[] stoogeInput = java.util.Arrays.copyOf(input, 100);
+        System.out.println("  stooge sort on just the first 100 of them: "
+                + Sorting.benchmark(Sorting.Algorithm.STOOGE, stoogeInput));
         // Quick sort's trap is sorted input -- the median-of-three pivot
         // must keep it fast instead of degrading to O(n^2).
         Sorting.Timing sortedInput = Sorting.benchmark(Sorting.Algorithm.QUICK, shuffled);
