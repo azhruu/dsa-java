@@ -1196,6 +1196,66 @@ public final class Tests {
                 stoogeSortedComparisons, Sorting.lastComparisons());
         Sorting.Timing stoogeTiming = Sorting.benchmark(Sorting.Algorithm.STOOGE, unsorted.clone());
         check("benchmark reports STOOGE", stoogeTiming.algorithm == Sorting.Algorithm.STOOGE);
+        a = unsorted.clone();
+        Sorting.slowSort(a);
+        eq("slowSort", sorted, Arrays.asList(a));
+        check("slowSort counted comparisons", Sorting.lastComparisons() > 0);
+        a = unsorted.clone();
+        Sorting.slowSortDescending(a);
+        eq("slowSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.SLOW);
+        eq("sort(SLOW)", sorted, Arrays.asList(a));
+        Integer[] slowEmpty = {};
+        Sorting.slowSort(slowEmpty);
+        eq("slowSort empty array", Arrays.asList(), Arrays.asList(slowEmpty));
+        Integer[] slowSingle = {7};
+        Sorting.slowSort(slowSingle);
+        eq("slowSort single element", Arrays.asList(7), Arrays.asList(slowSingle));
+        Integer[] slowDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.slowSort(slowDuplicates);
+        eq("slowSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(slowDuplicates));
+        Integer[] slowDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.slowSortDescending(slowDuplicatesDesc);
+        eq("slowSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(slowDuplicatesDesc));
+        // Every size up to 20, both directions, against Arrays.sort.
+        // The cap is low on purpose: slow sort is superpolynomial,
+        // so sizes that are trivial for the other sorts grow fast
+        // (100 elements already need about 1.8 million comparisons).
+        boolean slowAllSizes = true;
+        for (int n = 0; n <= 20 && slowAllSizes; n++) {
+            Integer[] slowN = new Integer[n];
+            for (int i = 0; i < n; i++) slowN[i] = (i * 37 + n * 11) % 23;
+            Integer[] slowExpected = slowN.clone();
+            Arrays.sort(slowExpected);
+            Sorting.slowSort(slowN);
+            if (!Arrays.equals(slowExpected, slowN)) slowAllSizes = false;
+            Sorting.slowSortDescending(slowN);
+            for (int i = 1; i < n; i++) {
+                if (slowN[i - 1] < slowN[i]) slowAllSizes = false;
+            }
+        }
+        check("slowSort every size 0..20, both directions", slowAllSizes);
+        // Sorted input gets no discount: the recursion shape depends
+        // only on n, so sorted and reversed input of the same size
+        // make exactly as many comparisons (and sorted makes none
+        // of the swaps).
+        Integer[] slowSortedInput = {1, 2, 3, 4, 5, 6, 7, 8};
+        Sorting.slowSort(slowSortedInput);
+        eq("slowSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(slowSortedInput));
+        long slowSortedComparisons = Sorting.lastComparisons();
+        eq("slowSort sorted input makes no swaps", 0L, Sorting.lastSwaps());
+        Integer[] slowReversed = {8, 7, 6, 5, 4, 3, 2, 1};
+        Sorting.slowSort(slowReversed);
+        eq("slowSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(slowReversed));
+        eq("slowSort comparisons do not depend on the values",
+                slowSortedComparisons, Sorting.lastComparisons());
+        Sorting.Timing slowTiming = Sorting.benchmark(Sorting.Algorithm.SLOW, unsorted.clone());
+        check("benchmark reports SLOW", slowTiming.algorithm == Sorting.Algorithm.SLOW);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

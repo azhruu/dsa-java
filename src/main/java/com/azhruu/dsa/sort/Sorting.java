@@ -16,7 +16,7 @@ import java.util.Random;
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the nineteen, with a
+ * Quick sort is in place and usually the fastest of the twenty, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -141,7 +141,20 @@ import java.util.Random;
  * a range is already in order). In place apart from O(log n)
  * recursion, and not stable: the end swap can jump an element
  * over an equal one. It is here to be measured against the rest,
- * not to be used.
+ * not to be used. Slow sort goes one step further: it is the
+ * "multiply and surrender" parody of divide and conquer. To sort
+ * a range it recursively sorts each half, compares the two half
+ * maxima (the last element of each sorted half) and swaps the
+ * larger one to the end of the range, then recursively sorts
+ * everything except that last element -- which is the surrender:
+ * all that work settles exactly one element, and the next round
+ * re-sorts almost the whole range from scratch. The comparison
+ * count depends only on n, never on the values, and grows faster
+ * than any polynomial (roughly n^(log2 n / 2)): 100 elements
+ * already need about 1.8 million comparisons, and 400 would
+ * need over 12 billion. In place apart from O(n) recursion
+ * (the surrender step only shortens the range by one), and not
+ * stable. Like stooge sort, it is here to be measured, not used.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -180,7 +193,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE, SLOW }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -220,7 +233,7 @@ public final class Sorting {
     /**
      * Sort the array in ascending order with the given algorithm,
      * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE and COCKTAIL are stable;
-     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC, INTRO and STOOGE are not.
+     * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC, INTRO, STOOGE and SLOW are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
         Objects.requireNonNull(algorithm, "algorithm must not be null");
@@ -244,6 +257,7 @@ public final class Sorting {
             case COCKTAIL: cocktailShakerSort(array); break;
             case INTRO: introSort(array); break;
             case STOOGE: stoogeSort(array); break;
+            case SLOW: slowSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -1208,6 +1222,45 @@ public final class Sorting {
             stoogeSort(a, lo + third, hi, ascending);
             stoogeSort(a, lo, hi - third, ascending);
         }
+    }
+
+    /** Slow sort, ascending. In place, not stable, superpolynomial in every case. */
+    public static <T extends Comparable<T>> void slowSort(T[] array) {
+        slowSort(array, true);
+    }
+
+    /** Slow sort, descending. In place, not stable, superpolynomial in every case. */
+    public static <T extends Comparable<T>> void slowSortDescending(T[] array) {
+        slowSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void slowSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        slowSort(array, 0, array.length - 1, ascending);
+    }
+
+    private static <T extends Comparable<T>> void slowSort(
+            T[] a, int lo, int hi, boolean ascending) {
+        if (lo >= hi) return;
+        int mid = lo + (hi - lo) / 2;
+        // Multiply: sort each half on its own. Afterwards the
+        // element that belongs last in the whole range is one of
+        // the two half-ends, a[mid] and a[hi].
+        slowSort(a, lo, mid, ascending);
+        slowSort(a, mid + 1, hi, ascending);
+        comparisons++;
+        if (!inOrder(a[mid], a[hi], ascending)) swap(a, mid, hi);
+        // Surrender: a[hi] is settled, but instead of merging the
+        // two sorted halves (which is what merge sort does, and
+        // why it is fast), slow sort throws that structure away
+        // and re-sorts the rest of the range from scratch. One
+        // element per round, each round almost as big as the
+        // last, is what makes the cost superpolynomial.
+        slowSort(a, lo, hi - 1, ascending);
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
