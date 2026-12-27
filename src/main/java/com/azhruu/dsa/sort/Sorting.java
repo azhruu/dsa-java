@@ -3,6 +3,7 @@ package com.azhruu.dsa.sort;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.PriorityQueue;
 import java.util.Random;
 
 /**
@@ -10,13 +11,13 @@ import java.util.Random;
  * insertion sort, selection sort, bubble sort, comb sort,
  * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
  * strand sort, bitonic sort, tree sort, cocktail shaker sort,
- * intro sort and stooge sort
+ * intro sort, stooge sort, slow sort and patience sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the twenty, with a
+ * Quick sort is in place and usually the fastest of the twenty-one, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -155,6 +156,22 @@ import java.util.Random;
  * need over 12 billion. In place apart from O(n) recursion
  * (the surrender step only shortens the range by one), and not
  * stable. Like stooge sort, it is here to be measured, not used.
+ * Patience sort is named after the card game: deal each element
+ * onto the leftmost pile whose top card is larger than it (in the
+ * chosen order), starting a new pile when no pile qualifies, then
+ * repeatedly take the smallest pile top until the piles are gone.
+ * The pile tops always stay in order left to right, so the pile
+ * for each element is found by binary search, and a small heap
+ * over the pile tops picks each next element: O(n log n) in
+ * general. Input that runs against the chosen order (reversed,
+ * for ascending) lands on a single pile and finishes in O(n),
+ * while already-sorted input starts a new pile for every element
+ * -- the mirror image of tim and strand sort, which love sorted
+ * input. An element is only ever placed on a strictly larger top,
+ * never on an equal one, and ties between pile tops go to the
+ * leftmost pile, so equal elements keep their original order:
+ * stable, at the cost of O(n) extra space for the piles.
+ * {@link #lastSwaps()} counts elements written back.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -193,7 +210,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE, SLOW }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE, SLOW, PATIENCE }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -232,7 +249,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE and COCKTAIL are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE, COCKTAIL and PATIENCE are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC, INTRO, STOOGE and SLOW are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -258,6 +275,7 @@ public final class Sorting {
             case INTRO: introSort(array); break;
             case STOOGE: stoogeSort(array); break;
             case SLOW: slowSort(array); break;
+            case PATIENCE: patienceSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -1261,6 +1279,76 @@ public final class Sorting {
         // element per round, each round almost as big as the
         // last, is what makes the cost superpolynomial.
         slowSort(a, lo, hi - 1, ascending);
+    }
+
+    /** Patience sort, ascending. Stable, O(n) on reversed input, O(n log n) in general, O(n) extra space. */
+    public static <T extends Comparable<T>> void patienceSort(T[] array) {
+        patienceSort(array, true);
+    }
+
+    /** Patience sort, descending. Stable, O(n) on ascending input, O(n log n) in general, O(n) extra space. */
+    public static <T extends Comparable<T>> void patienceSortDescending(T[] array) {
+        patienceSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void patienceSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        // Deal the elements onto piles, like the card game. Each
+        // element goes on the leftmost pile whose top is strictly
+        // larger (in the chosen order); if no pile qualifies it
+        // starts a new pile on the right. Strictly larger matters:
+        // an element never lands on an equal one, so equal elements
+        // end up in piles left to right in their original order and
+        // the sort is stable. The pile tops stay in order left to
+        // right throughout -- everything left of the chosen pile
+        // has a top no larger than the element, everything right of
+        // it has a top larger than the old top, hence larger than
+        // the element -- so the pile is found by binary search.
+        List<List<T>> piles = new ArrayList<>();
+        for (T element : array) {
+            int lo = 0;
+            int hi = piles.size();
+            while (lo < hi) {
+                int mid = lo + (hi - lo) / 2;
+                List<T> pile = piles.get(mid);
+                if (compareInOrder(pile.get(pile.size() - 1), element, ascending) > 0) {
+                    hi = mid;
+                } else {
+                    lo = mid + 1;
+                }
+            }
+            if (lo == piles.size()) piles.add(new ArrayList<>());
+            piles.get(lo).add(element);
+        }
+        // Take the piles apart: repeatedly lift the smallest top
+        // (in the chosen order) and write it back. A heap over the
+        // pile indices keeps each pick at O(log piles); ties go to
+        // the leftmost pile, which is where the earlier of two
+        // equal elements sits, keeping the sort stable. Each pile
+        // is a stack -- elements come off in the reverse of the
+        // order they were dealt, which is sorted order within the
+        // pile because every card dealt onto it was smaller than
+        // the one below.
+        PriorityQueue<Integer> tops = new PriorityQueue<>((p, q) -> {
+            List<T> pileP = piles.get(p);
+            List<T> pileQ = piles.get(q);
+            int cmp = compareInOrder(pileP.get(pileP.size() - 1),
+                    pileQ.get(pileQ.size() - 1), ascending);
+            return cmp != 0 ? cmp : Integer.compare(p, q);
+        });
+        for (int i = 0; i < piles.size(); i++) tops.add(i);
+        int out = 0;
+        while (!tops.isEmpty()) {
+            int p = tops.poll();
+            List<T> pile = piles.get(p);
+            array[out++] = pile.remove(pile.size() - 1);
+            swaps++;
+            if (!pile.isEmpty()) tops.add(p);
+        }
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */

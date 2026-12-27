@@ -1256,6 +1256,66 @@ public final class Tests {
                 slowSortedComparisons, Sorting.lastComparisons());
         Sorting.Timing slowTiming = Sorting.benchmark(Sorting.Algorithm.SLOW, unsorted.clone());
         check("benchmark reports SLOW", slowTiming.algorithm == Sorting.Algorithm.SLOW);
+
+        a = unsorted.clone();
+        Sorting.patienceSort(a);
+        eq("patienceSort", sorted, Arrays.asList(a));
+        check("patienceSort counted comparisons", Sorting.lastComparisons() > 0);
+        eq("patienceSort writes each element back once",
+                (long) unsorted.length, Sorting.lastSwaps());
+        a = unsorted.clone();
+        Sorting.patienceSortDescending(a);
+        eq("patienceSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.PATIENCE);
+        eq("sort(PATIENCE)", sorted, Arrays.asList(a));
+        Integer[] patienceEmpty = {};
+        Sorting.patienceSort(patienceEmpty);
+        eq("patienceSort empty array", Arrays.asList(), Arrays.asList(patienceEmpty));
+        Integer[] patienceSingle = {7};
+        Sorting.patienceSort(patienceSingle);
+        eq("patienceSort single element", Arrays.asList(7), Arrays.asList(patienceSingle));
+        Integer[] patienceDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.patienceSort(patienceDuplicates);
+        eq("patienceSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(patienceDuplicates));
+        Integer[] patienceDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.patienceSortDescending(patienceDuplicatesDesc);
+        eq("patienceSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(patienceDuplicatesDesc));
+        // Every size up to 100, both directions, against Arrays.sort.
+        boolean patienceAllSizes = true;
+        for (int n = 0; n <= 100 && patienceAllSizes; n++) {
+            Integer[] patienceN = new Integer[n];
+            for (int i = 0; i < n; i++) patienceN[i] = (i * 37 + n * 11) % 23;
+            Integer[] patienceExpected = patienceN.clone();
+            Arrays.sort(patienceExpected);
+            Sorting.patienceSort(patienceN);
+            if (!Arrays.equals(patienceExpected, patienceN)) patienceAllSizes = false;
+            Sorting.patienceSortDescending(patienceN);
+            for (int i = 1; i < n; i++) {
+                if (patienceN[i - 1] < patienceN[i]) patienceAllSizes = false;
+            }
+        }
+        check("patienceSort every size 0..100, both directions", patienceAllSizes);
+        // Reversed input is patience sort's best case: every element
+        // lands on the one pile, so dealing costs one comparison
+        // per element after the first and taking the pile apart
+        // costs none -- fewer comparisons than the same values in
+        // sorted order, which start a new pile for every element.
+        Integer[] patienceReversed = {8, 7, 6, 5, 4, 3, 2, 1};
+        Sorting.patienceSort(patienceReversed);
+        eq("patienceSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(patienceReversed));
+        long patienceReversedComparisons = Sorting.lastComparisons();
+        Integer[] patienceSortedInput = {1, 2, 3, 4, 5, 6, 7, 8};
+        Sorting.patienceSort(patienceSortedInput);
+        eq("patienceSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(patienceSortedInput));
+        check("patienceSort reversed input is cheaper than sorted",
+                patienceReversedComparisons < Sorting.lastComparisons());
+        Sorting.Timing patienceTiming = Sorting.benchmark(Sorting.Algorithm.PATIENCE, unsorted.clone());
+        check("benchmark reports PATIENCE", patienceTiming.algorithm == Sorting.Algorithm.PATIENCE);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

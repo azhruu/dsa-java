@@ -354,6 +354,10 @@ public class Demo {
         System.out.println("slowSort{42,7,19,3,88,15,64,27}:    " + java.util.Arrays.toString(slowSorted)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", swaps=" + Sorting.lastSwaps() + ")");
+        Integer[] patienceSorted = Sorting.sortedCopy(data, Sorting.Algorithm.PATIENCE);
+        System.out.println("patienceSort{42,7,19,3,88,15,64,27}: " + java.util.Arrays.toString(patienceSorted)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", writes=" + Sorting.lastSwaps() + ")");
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         System.out.println("radixSort{170,45,75,90,802,24,2,66,-5,-100}: " + java.util.Arrays.toString(radixData)
@@ -374,7 +378,7 @@ public class Demo {
         System.out.println("pigeonholeSort{8,3,2,7,4,6,8,-1,0,3}: " + java.util.Arrays.toString(pigeonholeData)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
-        // All twenty agree, and the default sort() is merge sort.
+        // All twenty-one agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);
         System.out.println("default sort == merge sort: "
