@@ -1316,6 +1316,65 @@ public final class Tests {
                 patienceReversedComparisons < Sorting.lastComparisons());
         Sorting.Timing patienceTiming = Sorting.benchmark(Sorting.Algorithm.PATIENCE, unsorted.clone());
         check("benchmark reports PATIENCE", patienceTiming.algorithm == Sorting.Algorithm.PATIENCE);
+
+        a = unsorted.clone();
+        Sorting.tournamentSort(a);
+        eq("tournamentSort", sorted, Arrays.asList(a));
+        check("tournamentSort counted comparisons", Sorting.lastComparisons() > 0);
+        eq("tournamentSort writes each element back once",
+                (long) unsorted.length, Sorting.lastSwaps());
+        a = unsorted.clone();
+        Sorting.tournamentSortDescending(a);
+        eq("tournamentSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1), Arrays.asList(a));
+        a = unsorted.clone();
+        Sorting.sort(a, Sorting.Algorithm.TOURNAMENT);
+        eq("sort(TOURNAMENT)", sorted, Arrays.asList(a));
+        Integer[] tournamentEmpty = {};
+        Sorting.tournamentSort(tournamentEmpty);
+        eq("tournamentSort empty array", Arrays.asList(), Arrays.asList(tournamentEmpty));
+        Integer[] tournamentSingle = {7};
+        Sorting.tournamentSort(tournamentSingle);
+        eq("tournamentSort single element", Arrays.asList(7), Arrays.asList(tournamentSingle));
+        Integer[] tournamentDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.tournamentSort(tournamentDuplicates);
+        eq("tournamentSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(tournamentDuplicates));
+        Integer[] tournamentDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.tournamentSortDescending(tournamentDuplicatesDesc);
+        eq("tournamentSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(tournamentDuplicatesDesc));
+        // Every size up to 100, both directions, against Arrays.sort.
+        // Sizes that are not powers of two exercise the byes padding
+        // the bracket leaves.
+        boolean tournamentAllSizes = true;
+        for (int n = 0; n <= 100 && tournamentAllSizes; n++) {
+            Integer[] tournamentN = new Integer[n];
+            for (int i = 0; i < n; i++) tournamentN[i] = (i * 37 + n * 11) % 23;
+            Integer[] tournamentExpected = tournamentN.clone();
+            Arrays.sort(tournamentExpected);
+            Sorting.tournamentSort(tournamentN);
+            if (!Arrays.equals(tournamentExpected, tournamentN)) tournamentAllSizes = false;
+            Sorting.tournamentSortDescending(tournamentN);
+            for (int i = 1; i < n; i++) {
+                if (tournamentN[i - 1] < tournamentN[i]) tournamentAllSizes = false;
+            }
+        }
+        check("tournamentSort every size 0..100, both directions", tournamentAllSizes);
+        // Sorted input gets no discount: the bracket shape depends
+        // only on n, so already-sorted input still plays every
+        // match on the way to each champion.
+        Integer[] tournamentSortedInput = {1, 2, 3, 4, 5, 6, 7, 8};
+        Sorting.tournamentSort(tournamentSortedInput);
+        eq("tournamentSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(tournamentSortedInput));
+        check("tournamentSort sorted input still plays matches",
+                Sorting.lastComparisons() > 8);
+        Integer[] tournamentReversed = {8, 7, 6, 5, 4, 3, 2, 1};
+        Sorting.tournamentSort(tournamentReversed);
+        eq("tournamentSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(tournamentReversed));
+        Sorting.Timing tournamentTiming = Sorting.benchmark(Sorting.Algorithm.TOURNAMENT, unsorted.clone());
+        check("benchmark reports TOURNAMENT", tournamentTiming.algorithm == Sorting.Algorithm.TOURNAMENT);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

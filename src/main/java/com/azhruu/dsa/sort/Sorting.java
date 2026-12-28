@@ -11,13 +11,14 @@ import java.util.Random;
  * insertion sort, selection sort, bubble sort, comb sort,
  * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
  * strand sort, bitonic sort, tree sort, cocktail shaker sort,
- * intro sort, stooge sort, slow sort and patience sort
+ * intro sort, stooge sort, slow sort, patience sort and
+ * tournament sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the twenty-one, with a
+ * Quick sort is in place and usually the fastest of the twenty-two, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -171,7 +172,24 @@ import java.util.Random;
  * never on an equal one, and ties between pile tops go to the
  * leftmost pile, so equal elements keep their original order:
  * stable, at the cost of O(n) extra space for the piles.
- * {@link #lastSwaps()} counts elements written back.
+ * {@link #lastSwaps()} counts elements written back. Tournament
+ * sort runs a knockout bracket: the elements are the players,
+ * neighbouring pairs play a match and the winner (the smaller
+ * element, in the chosen order) advances, until one overall
+ * champion sits at the top of the bracket. That champion is the
+ * next element of the sorted array; it then retires, and only
+ * the matches on its path to the top are replayed to crown the
+ * next champion, so each element after the first costs
+ * O(log n) comparisons and the whole sort is O(n log n) in
+ * every case -- sorted input gets no discount, because the
+ * bracket shape depends only on n. It is heap sort's close
+ * relative (a winner tree instead of a heap: the bracket
+ * remembers who won each match, so no element is ever compared
+ * twice on the same path), and unlike heap sort it is stable
+ * here: a match between equal elements goes to the one that
+ * started earlier in the array. The price is O(n) extra space
+ * for the bracket. {@link #lastSwaps()} counts elements
+ * written back.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -210,7 +228,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE, SLOW, PATIENCE }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE, SLOW, PATIENCE, TOURNAMENT }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -249,7 +267,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE, COCKTAIL and PATIENCE are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE, COCKTAIL, PATIENCE and TOURNAMENT are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC, INTRO, STOOGE and SLOW are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -276,6 +294,7 @@ public final class Sorting {
             case STOOGE: stoogeSort(array); break;
             case SLOW: slowSort(array); break;
             case PATIENCE: patienceSort(array); break;
+            case TOURNAMENT: tournamentSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -1349,6 +1368,68 @@ public final class Sorting {
             swaps++;
             if (!pile.isEmpty()) tops.add(p);
         }
+    }
+
+    /** Tournament sort, ascending. Stable, O(n log n) in every case, O(n) extra space. */
+    public static <T extends Comparable<T>> void tournamentSort(T[] array) {
+        tournamentSort(array, true);
+    }
+
+    /** Tournament sort, descending. Stable, O(n log n) in every case, O(n) extra space. */
+    public static <T extends Comparable<T>> void tournamentSortDescending(T[] array) {
+        tournamentSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void tournamentSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        if (array.length < 2) return;
+        // A knockout bracket (winner tree) over the elements. The
+        // leaves are the players -- each leaf holds the index of
+        // one element in the copy below, or -1 for a bye (padding
+        // up to a power of two) or a player who has retired. Every
+        // internal node holds the winner of the match between its
+        // two children: the smaller element in the chosen order,
+        // with ties going to the player who started earlier in
+        // the array, which is what makes the sort stable. The
+        // champion at the root is the next element of the sorted
+        // array; retiring it and replaying only the matches on
+        // its path to the root crowns the next champion in
+        // O(log n) comparisons, so the whole sort is O(n log n)
+        // in every case -- the bracket shape depends only on n,
+        // so sorted input gets no discount.
+        T[] players = array.clone();
+        int size = 1;
+        while (size < players.length) size *= 2;
+        int[] bracket = new int[2 * size];
+        for (int i = 0; i < size; i++) {
+            bracket[size + i] = i < players.length ? i : -1;
+        }
+        for (int node = size - 1; node >= 1; node--) {
+            bracket[node] = winner(players, bracket[2 * node], bracket[2 * node + 1], ascending);
+        }
+        for (int out = 0; out < players.length; out++) {
+            int champion = bracket[1];
+            array[out] = players[champion];
+            swaps++;
+            // Retire the champion and replay its path to the root.
+            int node = size + champion;
+            bracket[node] = -1;
+            for (node /= 2; node >= 1; node /= 2) {
+                bracket[node] = winner(players, bracket[2 * node], bracket[2 * node + 1], ascending);
+            }
+        }
+    }
+
+    /** Winner of one tournament match: the earlier of two equal players, byes always lose. */
+    private static <T extends Comparable<T>> int winner(T[] players, int p, int q, boolean ascending) {
+        if (p < 0) return q;
+        if (q < 0) return p;
+        int cmp = compareInOrder(players[p], players[q], ascending);
+        if (cmp != 0) return cmp < 0 ? p : q;
+        return Math.min(p, q);
     }
 
     /** Radix sort for int arrays, ascending. Stable, O(4 * (n + 256)) time, O(n) extra space. */
