@@ -1670,6 +1670,114 @@ public final class Sorting {
         }
     }
 
+    /** Flash sort for int arrays, ascending. Not stable, O(n) average / O(n^2) worst, O(m) extra space. */
+    public static void flashSort(int[] array) {
+        flashSort(array, true);
+    }
+
+    /** Flash sort for int arrays, descending. Not stable, O(n) average / O(n^2) worst, O(m) extra space. */
+    public static void flashSortDescending(int[] array) {
+        flashSort(array, false);
+    }
+
+    private static void flashSort(int[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        comparisons = 0;
+        swaps = 0;
+        int n = array.length;
+        if (n < 2) return;
+        int min = array[0];
+        int max = array[0];
+        int maxIndex = 0;
+        for (int i = 0; i < n; i++) {
+            if (array[i] < min) min = array[i];
+            if (array[i] > max) {
+                max = array[i];
+                maxIndex = i;
+            }
+        }
+        if (min == max) return;
+        // Flash sort (Neubert, 1998) assumes the values are spread
+        // roughly evenly over [min, max], so each value's rank can be
+        // estimated by linear interpolation instead of by comparing.
+        // The range is split into m ~ 0.45n classes; counting how many
+        // values fall in each class and prefix-summing the counts
+        // gives every class its slice of the array. One permutation
+        // pass then moves each element into its own class's slice --
+        // after that every element is already close to home, and a
+        // plain insertion sort finishes in near-linear time. When
+        // values cluster into a few classes the estimate is poor and
+        // the insertion finish degrades towards O(n^2); unlike bucket
+        // sort no per-bucket lists are allocated, only the m counters.
+        // The class maths is done in long so the full signed range
+        // (min = Integer.MIN_VALUE, max = MAX_VALUE) cannot overflow.
+        int m = Math.max(1, (int) (0.45 * n));
+        // The permutation below starts from the maximum parked at
+        // index 0: the maximum belongs to the last class, whose slice
+        // ends at n, so the first cycle always has somewhere to go.
+        int tmp = array[0];
+        array[0] = array[maxIndex];
+        array[maxIndex] = tmp;
+        if (maxIndex != 0) swaps++;
+        int[] limit = new int[m];
+        for (int value : array) limit[flashClass(value, min, max, m)]++;
+        for (int i = 1; i < m; i++) limit[i] += limit[i - 1];
+        // limit[k] is now the end (exclusive) of class k's slice.
+        // Walk the array; whenever the element at j sits in a slice
+        // that is already finished, step on, otherwise follow the
+        // cycle: carry the element to the last free slot of its own
+        // class's slice, pick up whatever was displaced, repeat until
+        // the cycle closes back at j. Each element moves at most
+        // once in this pass, so it is O(n) with tiny constants.
+        int move = 0;
+        int j = 0;
+        int k = m - 1;
+        while (move < n - 1) {
+            while (j > limit[k] - 1) {
+                j++;
+                k = flashClass(array[j], min, max, m);
+            }
+            int flash = array[j];
+            while (j != limit[k]) {
+                k = flashClass(flash, min, max, m);
+                int displaced = array[--limit[k]];
+                array[limit[k]] = flash;
+                swaps++;
+                flash = displaced;
+                move++;
+            }
+        }
+        // Insertion-sort finish over the whole array: elements are
+        // inside (or next to) their class slice, so each one only
+        // walks a short distance left when the spread is even.
+        for (int i = 1; i < n; i++) {
+            int key = array[i];
+            int p = i - 1;
+            while (p >= 0) {
+                comparisons++;
+                if (array[p] <= key) break;
+                array[p + 1] = array[p];
+                swaps++;
+                p--;
+            }
+            array[p + 1] = key;
+        }
+        if (!ascending) {
+            for (int i = 0, p = n - 1; i < p; i++, p--) {
+                int t = array[i];
+                array[i] = array[p];
+                array[p] = t;
+                swaps++;
+            }
+        }
+    }
+
+    /** Which of the m flash-sort classes a value falls in, by linear interpolation over [min, max]. */
+    private static int flashClass(int value, int min, int max, int m) {
+        if (m == 1) return 0;
+        return (int) (((long) value - min) * (m - 1) / ((long) max - min));
+    }
+
     /**
      * Return a new array with the elements sorted in ascending order
      * by the given algorithm. The input array is copied, never modified.

@@ -1478,6 +1478,49 @@ public final class Tests {
             }
         }
         check("pigeonholeSort every size 0..130, both directions", pigeonholeAllSizes);
+        int[] flashData = {42, 7, 19, 3, 88, 15, 64, 27, -10, 42};
+        Sorting.flashSort(flashData);
+        eq("flashSort", "[-10, 3, 7, 15, 19, 27, 42, 42, 64, 88]", Arrays.toString(flashData));
+        check("flashSort counted writes", Sorting.lastSwaps() > 0);
+        int[] flashDesc = {42, 7, 19, 3, 88, 15, 64, 27};
+        Sorting.flashSortDescending(flashDesc);
+        eq("flashSortDescending", "[88, 64, 42, 27, 19, 15, 7, 3]", Arrays.toString(flashDesc));
+        int[] flashEdges = {Integer.MAX_VALUE, -1, 0, 1, Integer.MIN_VALUE};
+        Sorting.flashSort(flashEdges);
+        eq("flashSort int extremes", "[-2147483648, -1, 0, 1, 2147483647]",
+                Arrays.toString(flashEdges));
+        int[] flashEmpty = {};
+        Sorting.flashSort(flashEmpty);
+        eq("flashSort empty array", "[]", Arrays.toString(flashEmpty));
+        int[] flashOne = {7};
+        Sorting.flashSort(flashOne);
+        eq("flashSort single element", "[7]", Arrays.toString(flashOne));
+        int[] flashAllEqual = new int[100];
+        Arrays.fill(flashAllEqual, 5);
+        Sorting.flashSort(flashAllEqual);
+        boolean flashAllFive = true;
+        for (int value : flashAllEqual) if (value != 5) flashAllFive = false;
+        check("flashSort all-equal stays sorted", flashAllFive);
+        boolean flashAllSizes = true;
+        for (int n = 0; n <= 130 && flashAllSizes; n++) {
+            int[] flashN = new int[n];
+            for (int i = 0; i < n; i++) flashN[i] = (i * 37 + n * 11) % 23 - 11;
+            int[] flashExpected = flashN.clone();
+            Arrays.sort(flashExpected);
+            Sorting.flashSort(flashN);
+            if (!Arrays.equals(flashExpected, flashN)) flashAllSizes = false;
+            Sorting.flashSortDescending(flashN);
+            for (int i = 1; i < n; i++) {
+                if (flashN[i - 1] < flashN[i]) flashAllSizes = false;
+            }
+        }
+        check("flashSort every size 0..130, both directions", flashAllSizes);
+        int[] flashClustered = new int[1000];
+        for (int i = 0; i < flashClustered.length; i++) flashClustered[i] = i % 3;
+        int[] flashClusteredExpected = flashClustered.clone();
+        Arrays.sort(flashClusteredExpected);
+        Sorting.flashSort(flashClustered);
+        check("flashSort clustered values", Arrays.equals(flashClusteredExpected, flashClustered));
         a = unsorted.clone();
         Sorting.sort(a, Sorting.Algorithm.QUICK);
         eq("sort(QUICK)", sorted, Arrays.asList(a));
