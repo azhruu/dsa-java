@@ -362,6 +362,10 @@ public class Demo {
         System.out.println("tournamentSort{42,7,19,3,88,15,64,27}: " + java.util.Arrays.toString(tournamentSorted)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
+        Integer[] binaryInsertionSorted = Sorting.sortedCopy(data, Sorting.Algorithm.BINARY_INSERTION);
+        System.out.println("binaryInsertionSort{42,7,19,3,88,15,64,27}: " + java.util.Arrays.toString(binaryInsertionSorted)
+                + " (comparisons=" + Sorting.lastComparisons()
+                + ", writes=" + Sorting.lastSwaps() + ")");
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         System.out.println("radixSort{170,45,75,90,802,24,2,66,-5,-100}: " + java.util.Arrays.toString(radixData)
@@ -387,7 +391,7 @@ public class Demo {
         System.out.println("flashSort{42,7,19,3,88,15,64,27,-10,42}: " + java.util.Arrays.toString(flashData)
                 + " (comparisons=" + Sorting.lastComparisons()
                 + ", writes=" + Sorting.lastSwaps() + ")");
-        // All twenty-two agree, and the default sort() is merge sort.
+        // All twenty-three agree, and the default sort() is merge sort.
         Integer[] defaultSorted = data.clone();
         Sorting.sort(defaultSorted);
         System.out.println("default sort == merge sort: "

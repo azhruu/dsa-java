@@ -1375,6 +1375,67 @@ public final class Tests {
                 Arrays.asList(tournamentReversed));
         Sorting.Timing tournamentTiming = Sorting.benchmark(Sorting.Algorithm.TOURNAMENT, unsorted.clone());
         check("benchmark reports TOURNAMENT", tournamentTiming.algorithm == Sorting.Algorithm.TOURNAMENT);
+        Integer[] binaryInsertionData = {5, 3, 9, 1, 7, 2};
+        Sorting.binaryInsertionSort(binaryInsertionData);
+        eq("binaryInsertionSort", sorted, Arrays.asList(binaryInsertionData));
+        check("binaryInsertionSort counted comparisons", Sorting.lastComparisons() > 0);
+        check("binaryInsertionSort counted moves", Sorting.lastSwaps() > 0);
+        Sorting.binaryInsertionSortDescending(binaryInsertionData);
+        eq("binaryInsertionSortDescending", Arrays.asList(9, 7, 5, 3, 2, 1),
+                Arrays.asList(binaryInsertionData));
+        Sorting.sort(binaryInsertionData, Sorting.Algorithm.BINARY_INSERTION);
+        eq("sort(BINARY_INSERTION)", sorted, Arrays.asList(binaryInsertionData));
+        Integer[] binaryInsertionEmpty = {};
+        Sorting.binaryInsertionSort(binaryInsertionEmpty);
+        eq("binaryInsertionSort empty array", Arrays.asList(),
+                Arrays.asList(binaryInsertionEmpty));
+        Integer[] binaryInsertionSingle = {7};
+        Sorting.binaryInsertionSort(binaryInsertionSingle);
+        eq("binaryInsertionSort single element", Arrays.asList(7),
+                Arrays.asList(binaryInsertionSingle));
+        Integer[] binaryInsertionDuplicates = {3, 1, 3, 2, 1, 3};
+        Sorting.binaryInsertionSort(binaryInsertionDuplicates);
+        eq("binaryInsertionSort duplicates", Arrays.asList(1, 1, 2, 3, 3, 3),
+                Arrays.asList(binaryInsertionDuplicates));
+        Integer[] binaryInsertionDuplicatesDesc = {3, 1, 3, 2, 1, 3};
+        Sorting.binaryInsertionSortDescending(binaryInsertionDuplicatesDesc);
+        eq("binaryInsertionSortDescending duplicates", Arrays.asList(3, 3, 3, 2, 1, 1),
+                Arrays.asList(binaryInsertionDuplicatesDesc));
+        boolean binaryInsertionAllSizes = true;
+        for (int n = 0; n <= 100 && binaryInsertionAllSizes; n++) {
+            Integer[] binaryInsertionN = new Integer[n];
+            for (int i = 0; i < n; i++) binaryInsertionN[i] = (i * 37) % 101 - 50;
+            Integer[] binaryInsertionExpected = binaryInsertionN.clone();
+            Arrays.sort(binaryInsertionExpected);
+            Sorting.binaryInsertionSort(binaryInsertionN);
+            if (!Arrays.equals(binaryInsertionExpected, binaryInsertionN)) {
+                binaryInsertionAllSizes = false;
+                break;
+            }
+            Sorting.binaryInsertionSortDescending(binaryInsertionN);
+            for (int i = 0; i < n; i++) {
+                if (!binaryInsertionN[i].equals(binaryInsertionExpected[n - 1 - i])) {
+                    binaryInsertionAllSizes = false;
+                    break;
+                }
+            }
+        }
+        check("binaryInsertionSort every size 0..100, both directions",
+                binaryInsertionAllSizes);
+        Integer[] binaryInsertionSortedInput = {1, 2, 3, 4, 5, 6, 7, 8};
+        Sorting.binaryInsertionSort(binaryInsertionSortedInput);
+        eq("binaryInsertionSort already sorted", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(binaryInsertionSortedInput));
+        check("binaryInsertionSort sorted input still binary-searches",
+                Sorting.lastComparisons() > 0);
+        Integer[] binaryInsertionReversed = {8, 7, 6, 5, 4, 3, 2, 1};
+        Sorting.binaryInsertionSort(binaryInsertionReversed);
+        eq("binaryInsertionSort reversed", Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8),
+                Arrays.asList(binaryInsertionReversed));
+        Sorting.Timing binaryInsertionTiming =
+                Sorting.benchmark(Sorting.Algorithm.BINARY_INSERTION, unsorted.clone());
+        check("benchmark reports BINARY_INSERTION",
+                binaryInsertionTiming.algorithm == Sorting.Algorithm.BINARY_INSERTION);
         int[] radixData = {170, 45, 75, 90, 802, 24, 2, 66, -5, -100};
         Sorting.radixSort(radixData);
         eq("radixSort", "[-100, -5, 2, 24, 45, 66, 75, 90, 170, 802]", Arrays.toString(radixData));

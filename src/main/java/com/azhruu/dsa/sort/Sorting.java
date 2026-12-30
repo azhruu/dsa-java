@@ -11,14 +11,14 @@ import java.util.Random;
  * insertion sort, selection sort, bubble sort, comb sort,
  * pancake sort, gnome sort, odd-even sort, cycle sort, tim sort,
  * strand sort, bitonic sort, tree sort, cocktail shaker sort,
- * intro sort, stooge sort, slow sort, patience sort and
- * tournament sort
+ * intro sort, stooge sort, slow sort, patience sort,
+ * tournament sort and binary insertion sort
  * behind one API, plus a small benchmark helper that times each
  * algorithm on the same input so they can be compared honestly.
  *
  * <p>Merge sort is the default: it is stable (equal elements keep their
  * order) and always O(n log n), at the cost of O(n) extra space.
- * Quick sort is in place and usually the fastest of the twenty-two, with a
+ * Quick sort is in place and usually the fastest of the twenty-three, with a
  * median-of-three pivot and an insertion-sort finish so sorted input
  * does not degrade it to O(n^2). Heap sort delegates to
  * {@link HeapSort}: in place, O(n log n) in every case, not stable.
@@ -189,7 +189,19 @@ import java.util.Random;
  * here: a match between equal elements goes to the one that
  * started earlier in the array. The price is O(n) extra space
  * for the bracket. {@link #lastSwaps()} counts elements
- * written back.
+ * written back. Binary insertion sort is insertion sort with
+ * the search replaced by a binary search: the sorted prefix is
+ * already in order, so each new element's place in it is found
+ * in O(log n) comparisons instead of a linear scan, cutting the
+ * comparison count to O(n log n) in every case. The elements
+ * between that place and the end of the prefix still have to
+ * shift one slot right, so the moves stay O(n^2) -- it wins
+ * when comparisons are expensive and moves are cheap. The
+ * search finds the upper bound (the slot after any equal
+ * elements), so equal elements keep their original order:
+ * stable and in place. Unlike plain insertion sort it gets no
+ * discount on sorted input, because the binary search runs in
+ * full for every element.
  *
  * <p>Radix sort works on {@code int[]} only (it sorts digits, not
  * {@link Comparable} values): least-significant-digit, base 256, four
@@ -228,7 +240,7 @@ import java.util.Random;
 public final class Sorting {
 
     /** The algorithms this utility can run. */
-    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE, SLOW, PATIENCE, TOURNAMENT }
+    public enum Algorithm { MERGE, QUICK, HEAP, SHELL, INSERTION, SELECTION, BUBBLE, COMB, PANCAKE, GNOME, ODD_EVEN, CYCLE, TIM, STRAND, BITONIC, TREE, COCKTAIL, INTRO, STOOGE, SLOW, PATIENCE, TOURNAMENT, BINARY_INSERTION }
 
     /**
      * One timed run: which algorithm ran, how long it took, and what
@@ -267,7 +279,7 @@ public final class Sorting {
 
     /**
      * Sort the array in ascending order with the given algorithm,
-     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE, COCKTAIL, PATIENCE and TOURNAMENT are stable;
+     * in place. MERGE, INSERTION, BUBBLE, GNOME, ODD_EVEN, TIM, STRAND, TREE, COCKTAIL, PATIENCE, TOURNAMENT and BINARY_INSERTION are stable;
      * QUICK, HEAP, SHELL, SELECTION, COMB, PANCAKE, CYCLE, BITONIC, INTRO, STOOGE and SLOW are not.
      */
     public static <T extends Comparable<T>> void sort(T[] array, Algorithm algorithm) {
@@ -295,6 +307,7 @@ public final class Sorting {
             case SLOW: slowSort(array); break;
             case PATIENCE: patienceSort(array); break;
             case TOURNAMENT: tournamentSort(array); break;
+            case BINARY_INSERTION: binaryInsertionSort(array); break;
             default: throw new IllegalArgumentException("unknown algorithm: " + algorithm);
         }
     }
@@ -552,6 +565,50 @@ public final class Sorting {
                 j--;
             }
             array[j + 1] = key;
+            swaps++;
+        }
+    }
+
+    /** Binary insertion sort, ascending. Stable, in place, O(n log n) comparisons, O(n^2) moves. */
+    public static <T extends Comparable<T>> void binaryInsertionSort(T[] array) {
+        binaryInsertionSort(array, true);
+    }
+
+    /** Binary insertion sort, descending. Stable, in place, O(n log n) comparisons, O(n^2) moves. */
+    public static <T extends Comparable<T>> void binaryInsertionSortDescending(T[] array) {
+        binaryInsertionSort(array, false);
+    }
+
+    private static <T extends Comparable<T>> void binaryInsertionSort(T[] array, boolean ascending) {
+        Objects.requireNonNull(array, "array must not be null");
+        checkElements(array);
+        comparisons = 0;
+        swaps = 0;
+        // Grow a sorted prefix like insertion sort, but find each
+        // element's place in the prefix by binary search instead
+        // of scanning: O(log n) comparisons per element. The
+        // search is for the upper bound -- the first slot whose
+        // element belongs strictly after the key -- so the key
+        // lands behind any equal elements and the sort stays
+        // stable. Shifting the elements after that slot one
+        // place right is still O(n) moves per element, and a
+        // shift counts as a move, the same convention as plain
+        // insertion sort.
+        for (int i = 1; i < array.length; i++) {
+            T key = array[i];
+            int lo = 0;
+            int hi = i;
+            while (lo < hi) {
+                int mid = lo + (hi - lo) / 2;
+                comparisons++;
+                if (inOrder(array[mid], key, ascending)) lo = mid + 1;
+                else hi = mid;
+            }
+            for (int j = i; j > lo; j--) {
+                array[j] = array[j - 1];
+                swaps++;
+            }
+            array[lo] = key;
             swaps++;
         }
     }
