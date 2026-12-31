@@ -17,7 +17,9 @@ import java.util.Objects;
  * return an insertion point.
  *
  * <p>All searches are iterative, O(log n) time and O(1) extra space.
- * The one exception is a rotated array full of duplicates: when the
+ * The exceptions are interpolation search (expected O(log log n) on
+ * evenly spread values, O(n) worst case when they cluster) and a
+ * rotated array full of duplicates: when the
  * ends and the middle are all equal the pivot cannot be located, so
  * the search shrinks both ends and degrades towards O(n). The
  * comparison count of the most recent call is available through
@@ -239,6 +241,41 @@ public final class BinarySearch {
             }
         }
         return array[lo];
+    }
+
+    /**
+     * Interpolation search on a sorted array: instead of always probing
+     * the middle, estimate where the target should sit from its value
+     * relative to the ends -- the way you open a dictionary near the
+     * right letter rather than at the centre. On evenly spread values
+     * that lands almost on the target, for an expected O(log log n)
+     * probes; on clustered values the estimate keeps missing by a
+     * little and it degrades towards O(n), so plain binary search is
+     * the safer default when the distribution is unknown. Returns the
+     * index of the target, or -1 when it is absent. With duplicates,
+     * any matching index may be returned.
+     */
+    public static int interpolationSearch(int[] array, int target) {
+        Objects.requireNonNull(array, "array must not be null");
+        comparisons = 0;
+        int lo = 0, hi = array.length - 1;
+        while (lo <= hi && target >= array[lo] && target <= array[hi]) {
+            comparisons++;
+            if (array[lo] == array[hi]) {
+                // Whole window holds one value, and the target is
+                // inside the ends, so it must be that value.
+                return lo;
+            }
+            // Probe position by linear interpolation. Long arithmetic
+            // keeps (target - array[lo]) * (hi - lo) from overflowing
+            // when the values span most of the int range.
+            int pos = lo + (int) (((long) target - array[lo]) * (hi - lo)
+                    / ((long) array[hi] - array[lo]));
+            if (array[pos] == target) return pos;
+            if (array[pos] < target) lo = pos + 1;
+            else hi = pos - 1;
+        }
+        return -1;
     }
 
     /** Comparisons made by the most recent search call. */

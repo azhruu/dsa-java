@@ -735,6 +735,15 @@ public class Demo {
         System.out.println("generic strings: binarySearch(\"fig\")="
                 + BinarySearch.binarySearch(sortedWords, "fig")
                 + ", binarySearch(\"mango\")=" + BinarySearch.binarySearch(sortedWords, "mango"));
+        // Evenly spread values: interpolation guesses the slot from the
+        // value itself, so it needs fewer probes than halving.
+        int[] even = new int[100];
+        for (int i = 0; i < even.length; i++) even[i] = i * 10;
+        int evenIndex = BinarySearch.interpolationSearch(even, 730);
+        System.out.println("interpolationSearch(0,10,...,990; 730) -> " + evenIndex
+                + " (probes=" + BinarySearch.lastComparisons() + ")"
+                + ", interpolationSearch(..., 735) -> " + BinarySearch.interpolationSearch(even, 735)
+                + ", interpolationSearch(..., 1000) -> " + BinarySearch.interpolationSearch(even, 1000));
         try {
             BinarySearch.findMinRotated(emptySearch);
         } catch (IllegalArgumentException e) {

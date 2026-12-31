@@ -1665,6 +1665,43 @@ public final class Tests {
         eq("searchRotated misses 8", -1, BinarySearch.searchRotated(rotated, 8));
         eq("findMinRotated", 1, BinarySearch.findMinRotated(rotated));
         eq("findMinRotated unrotated", 1, BinarySearch.findMinRotated(sorted));
+        eq("interpolationSearch finds 7", 3, BinarySearch.interpolationSearch(sorted, 7));
+        eq("interpolationSearch first", 0, BinarySearch.interpolationSearch(sorted, 1));
+        eq("interpolationSearch last", 5, BinarySearch.interpolationSearch(sorted, 11));
+        eq("interpolationSearch missing inside", -1, BinarySearch.interpolationSearch(sorted, 4));
+        eq("interpolationSearch below range", -1, BinarySearch.interpolationSearch(sorted, 0));
+        eq("interpolationSearch above range", -1, BinarySearch.interpolationSearch(sorted, 12));
+        eq("interpolationSearch empty", -1, BinarySearch.interpolationSearch(new int[]{}, 1));
+        eq("interpolationSearch single hit", 0, BinarySearch.interpolationSearch(new int[]{42}, 42));
+        eq("interpolationSearch single miss", -1, BinarySearch.interpolationSearch(new int[]{42}, 41));
+        int interpDupe = BinarySearch.interpolationSearch(dupes, 2);
+        check("interpolationSearch duplicate lands on a copy",
+                interpDupe >= 1 && interpDupe <= 3 && dupes[interpDupe] == 2);
+        eq("interpolationSearch all equal hit", 0,
+                BinarySearch.interpolationSearch(new int[]{5, 5, 5, 5}, 5));
+        eq("interpolationSearch all equal miss", -1,
+                BinarySearch.interpolationSearch(new int[]{5, 5, 5, 5}, 6));
+        // Full int span: the interpolation product must not overflow.
+        int[] extremes = {Integer.MIN_VALUE, -1000, 0, 1000, Integer.MAX_VALUE};
+        eq("interpolationSearch int extremes", 3, BinarySearch.interpolationSearch(extremes, 1000));
+        eq("interpolationSearch int min", 0,
+                BinarySearch.interpolationSearch(extremes, Integer.MIN_VALUE));
+        eq("interpolationSearch int max", 4,
+                BinarySearch.interpolationSearch(extremes, Integer.MAX_VALUE));
+        // Evenly spread values: the value-based guess beats halving.
+        int[] even = new int[1000];
+        for (int i = 0; i < even.length; i++) even[i] = i * 10;
+        eq("interpolationSearch even spread", 731, BinarySearch.interpolationSearch(even, 7310));
+        check("interpolationSearch probes fewer than binary on even data",
+                BinarySearch.lastComparisons() < 10);
+        // Clustered values still answer correctly, just slowly.
+        int[] clustered = new int[100];
+        for (int i = 0; i < 99; i++) clustered[i] = i;
+        clustered[99] = 100000;
+        eq("interpolationSearch clustered hit", 50, BinarySearch.interpolationSearch(clustered, 50));
+        eq("interpolationSearch clustered far end", 99,
+                BinarySearch.interpolationSearch(clustered, 100000));
+        eq("interpolationSearch clustered miss", -1, BinarySearch.interpolationSearch(clustered, 500));
     }
 
     private static void testGraph() {
