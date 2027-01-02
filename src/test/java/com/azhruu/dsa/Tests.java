@@ -1702,6 +1702,39 @@ public final class Tests {
         eq("interpolationSearch clustered far end", 99,
                 BinarySearch.interpolationSearch(clustered, 100000));
         eq("interpolationSearch clustered miss", -1, BinarySearch.interpolationSearch(clustered, 500));
+        eq("exponentialSearch finds 7", 3, BinarySearch.exponentialSearch(sorted, 7));
+        eq("exponentialSearch first", 0, BinarySearch.exponentialSearch(sorted, 1));
+        eq("exponentialSearch second", 1, BinarySearch.exponentialSearch(sorted, 3));
+        eq("exponentialSearch last", 5, BinarySearch.exponentialSearch(sorted, 11));
+        eq("exponentialSearch missing inside", -1, BinarySearch.exponentialSearch(sorted, 4));
+        eq("exponentialSearch below range", -1, BinarySearch.exponentialSearch(sorted, 0));
+        eq("exponentialSearch above range", -1, BinarySearch.exponentialSearch(sorted, 12));
+        eq("exponentialSearch empty", -1, BinarySearch.exponentialSearch(new int[]{}, 1));
+        eq("exponentialSearch single hit", 0, BinarySearch.exponentialSearch(new int[]{42}, 42));
+        eq("exponentialSearch single miss below", -1,
+                BinarySearch.exponentialSearch(new int[]{42}, 41));
+        eq("exponentialSearch single miss above", -1,
+                BinarySearch.exponentialSearch(new int[]{42}, 43));
+        int expDupe = BinarySearch.exponentialSearch(dupes, 2);
+        check("exponentialSearch duplicate lands on a copy",
+                expDupe >= 1 && expDupe <= 3 && dupes[expDupe] == 2);
+        eq("exponentialSearch all equal hit", 0,
+                BinarySearch.exponentialSearch(new int[]{5, 5, 5, 5}, 5));
+        eq("exponentialSearch all equal miss", -1,
+                BinarySearch.exponentialSearch(new int[]{5, 5, 5, 5}, 6));
+        // A target sitting exactly on a gallop probe (index 1, 2, 4, ...)
+        // must still be found: the gallop stops past it, not on it.
+        eq("exponentialSearch on a probe index", 4,
+                BinarySearch.exponentialSearch(new int[]{0, 10, 20, 30, 40, 50}, 40));
+        eq("exponentialSearch just past a probe", 5,
+                BinarySearch.exponentialSearch(new int[]{0, 10, 20, 30, 40, 50}, 50));
+        // Near the front of a long array it probes far fewer slots
+        // than halving the whole array would.
+        eq("exponentialSearch near front", 3, BinarySearch.exponentialSearch(even, 30));
+        check("exponentialSearch probes fewer near the front",
+                BinarySearch.lastComparisons() < 10);
+        eq("exponentialSearch far end", 999, BinarySearch.exponentialSearch(even, 9990));
+        eq("exponentialSearch far miss", -1, BinarySearch.exponentialSearch(even, 9995));
     }
 
     private static void testGraph() {

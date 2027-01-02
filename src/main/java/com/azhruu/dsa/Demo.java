@@ -744,6 +744,14 @@ public class Demo {
                 + " (probes=" + BinarySearch.lastComparisons() + ")"
                 + ", interpolationSearch(..., 735) -> " + BinarySearch.interpolationSearch(even, 735)
                 + ", interpolationSearch(..., 1000) -> " + BinarySearch.interpolationSearch(even, 1000));
+        // Exponential search gallops 1, 2, 4, ... then binary-searches
+        // the bracket, so a target near the front costs O(log i).
+        int nearIndex = BinarySearch.exponentialSearch(even, 30);
+        System.out.println("exponentialSearch(0,10,...,990; 30) -> " + nearIndex
+                + " (probes=" + BinarySearch.lastComparisons() + ")"
+                + ", exponentialSearch(..., 730) -> " + BinarySearch.exponentialSearch(even, 730)
+                + ", exponentialSearch(..., 735) -> " + BinarySearch.exponentialSearch(even, 735)
+                + ", exponentialSearch(..., 1000) -> " + BinarySearch.exponentialSearch(even, 1000));
         try {
             BinarySearch.findMinRotated(emptySearch);
         } catch (IllegalArgumentException e) {

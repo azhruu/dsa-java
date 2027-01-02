@@ -18,7 +18,9 @@ import java.util.Objects;
  *
  * <p>All searches are iterative, O(log n) time and O(1) extra space.
  * The exceptions are interpolation search (expected O(log log n) on
- * evenly spread values, O(n) worst case when they cluster) and a
+ * evenly spread values, O(n) worst case when they cluster),
+ * exponential search (O(log i) for a target at index i, so a target
+ * near the front is found faster than halving the whole array) and a
  * rotated array full of duplicates: when the
  * ends and the middle are all equal the pivot cannot be located, so
  * the search shrinks both ends and degrades towards O(n). The
@@ -274,6 +276,49 @@ public final class BinarySearch {
             if (array[pos] == target) return pos;
             if (array[pos] < target) lo = pos + 1;
             else hi = pos - 1;
+        }
+        return -1;
+    }
+
+    /**
+     * Exponential search on a sorted array: probe indices 1, 2, 4, 8,
+     * ... until the probed value passes the target, then binary-search
+     * the bracket between the last two probes. The cost is O(log i)
+     * for a target at index i rather than O(log n) for the whole
+     * array, so it wins when the target sits near the front (and it is
+     * the classic way to search a sorted stream whose length is not
+     * known up front). Returns the index of the target, or -1 when it
+     * is absent. With duplicates, any matching index may be returned.
+     */
+    public static int exponentialSearch(int[] array, int target) {
+        Objects.requireNonNull(array, "array must not be null");
+        comparisons = 0;
+        if (array.length == 0) return -1;
+        comparisons++;
+        if (array[0] == target) return 0;
+        if (array[0] > target) return -1;
+        // Gallop: double the probe index until it overshoots the
+        // target or runs off the end. The cap keeps bound from
+        // overflowing on a huge array.
+        int bound = 1;
+        int prev = 0;
+        while (bound < array.length) {
+            comparisons++;
+            if (array[bound] > target) break;
+            prev = bound;
+            bound = bound > array.length / 2 ? array.length : bound * 2;
+        }
+        // The target, if present, lies in [prev, bound]: prev itself
+        // may hold it (the gallop only stops past the target), so
+        // finish with a plain binary search over that bracket.
+        int lo = prev;
+        int hi = Math.min(bound, array.length - 1);
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            comparisons++;
+            if (array[mid] == target) return mid;
+            if (array[mid] < target) lo = mid + 1;
+            else hi = mid - 1;
         }
         return -1;
     }
